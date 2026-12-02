@@ -8,7 +8,7 @@ App til opmåling og tegning af trapper. Trapperne gemmes i Home Assistant.
 - **DXF** til AutoCAD (1 enhed = 1 mm, lag: TRIN, VANGE, DAEK, HUL, MAAL, TEKST, GANGLINJE)
 - **PDF**-tegneark i A4 liggende med snit, plan og titelfelt, klar til print
 - **Komponenter**: stykliste og målsatte emnetegninger af trin, svingtrin, repospladers, stødtrin (valgfrit) og vanger (ens dele samles med antal) – også med i PDF og DXF
-- **Vanger** tegnes altid som venstre og højre (spejlvendt); nederste vanger flugter med overkant repos, vægvanger på øvre løb står på reposen
+- **Vanger** beregnes langs hver sides kant gennem trinforkanterne – buede gennem sving (med ordinater til skabelon), øverste vange afskåret i overkant dæk, noter til trin og stødtrin optrukket; tegnes altid som venstre og højre (spejlvendt); nederste vanger flugter med overkant repos, vægvanger på øvre løb står på reposen
 - **Stolper**: hjørnestolper ved frie sider (inder-/yderside) og valgfrie endestolper – fra underste gulv (topstolper fra 10 cm under dækket) til over gelænderhøjde, midt i vangen med målsatte udfræsninger på emnetegningen
 - **3D-oversigt** af den færdige trappe, som kan drejes – også som oversigtsside i PDF
 - ⚙️ **Del programmet** på e-mail (computer) eller e-mail og SMS (telefon og tablet)

@@ -73,7 +73,7 @@ h2{font-size:17px;margin:0 0 8px}
 .kcard h3{font-size:15px;margin:0 0 2px}.kcard p{margin:0 0 6px;font-size:13px;color:var(--mut)}
 .kcard .kf{position:relative;height:230px}.kcard.w .kf{height:300px}
 .kcard svg{position:absolute;inset:0;width:100%;height:100%}
-svg .KOMP{stroke-width:1.5}svg .STOLPE{stroke:#8a5a35;stroke-width:1.4}
+svg .KOMP{stroke-width:1.5}svg .NOT{stroke:#7a4a22;stroke-width:1.1}svg .STOLPE{stroke:#8a5a35;stroke-width:1.4}
 #ov{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:9}
 #ov.on{display:flex}
 #ov .pan{width:min(460px,100%);display:grid;gap:12px}
@@ -252,22 +252,8 @@ function geo(p,r){
     else T(S,xs[i-1]+q.len/2,y+TH*.4,String(i),TH*.7,'c',0,'TEKST');
     if(ST)poly(S,[[xs[i-1],(i-1)*s],[xs[i-1]+RT,(i-1)*s],[xs[i-1]+RT,y-t],[xs[i-1],y-t]],'TRIN',true)}
   if(ST)poly(S,[[xT-RT,M*s],[xT,M*s],[xT,M*s+s-t],[xT-RT,M*s+s-t]],'TRIN',true);
-  /* vanger pr. løb */
-  const VG=[];
-  for(let a=1;a<=M;){if(tr[a-1].kd==='Q'||tr[a-1].kd==='H'){a++;continue}
-    let b=a;while(b<M&&tr[b].kd!=='Q'&&tr[b].kd!=='H')b++;
-    const x0=xs[a-1],x1=xs[b],sl=((b+1-a)*s)/(x1-x0),vv=(+p.vh||0)/Math.cos(Math.atan(sl));
-    const yt=x=>a*s+50+(x-x0)*sl,yb=x=>yt(x)-vv,xf=x0-no-20;
-    const pure=tr.slice(a-1,b).every(q=>q.kd==='R');
-    /* nederste vanger flugter med overkant repos (eller overgulv); vange ved væg på øvre løb fortsætter ned til reposen */
-    const mkV=wall=>{const pts=[],cap=b===M?H:(b+1)*s,ext=a>1&&wall&&pure;
-      if(ext){const base=(a-1)*s,xt0=x0+(base-a*s-50)/sl,xb=x0+(base-(a*s+50-vv))/sl;pts.push([xt0,base]);if(xb>xt0+1)pts.push([xb,base])}
-      else{const base=a===1?0:(a-1)*s-t-150,xb=x0+(base-(a*s+50-vv))/sl;if(xb>xf)pts.push([xf,base],[xb,base]);else pts.push([xf,yb(xf)])}
-      pts.push([x1,yb(x1)]);
-      if(yt(x1)>cap){const xc=x0+(cap-a*s-50)/sl;pts.push([x1,cap],[Math.max(xc,pts[0][0]),cap])}else pts.push([x1,yt(x1)]);
-      if(!ext)pts.push([xf,yt(xf)]);return pts};
-    const pIn=mkV(p.fi!=='ja'),pOut=mkV(p.fy!=='ja');poly(S,pOut,'VANGE',true);if(JSON.stringify(pIn)!==JSON.stringify(pOut))poly(S,pIn,'VANGE',true);
-    VG.push({a,b,pts:pOut,pIn,pOut,sl,xs,x0,x1,pure});a=b+1}
+  /* vanger (udfoldet langs ganglinjen) */
+  const SV=stringers(p,r);for(const pc of SV.sec)poly(S,pc.poly,'VANGE',true);
   dim(S,xT,0,xT,H,700,'Etagehøjde '+f0(H));
   dim(S,-no,0,xT,0,-350,(r.lige?'Løbelængde ':'Ganglinje udfoldet ')+f0(xT+no));
   dim(S,-no-20,0,-no-20,s,-320,'s '+f1(s));
@@ -282,20 +268,20 @@ function geo(p,r){
   /* PLAN – bygges som venstredrejende, spejles ved højre */
   const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
   let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
-  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',ES=p.es==='ja',POSTS=[],M3=[];
+  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',ES=p.es==='ja',POSTS=[],M3=[],SEG={in:[],out:[]};let uo=0,ui=0;const sg=(sd,A,dir,len)=>{SEG[sd].push({A,dir,u0:sd==='out'?uo:ui,len});if(sd==='out')uo+=len;else ui+=len};
   const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb);
   const addPost=(pt,u,v,lvl,navn,sx,base,slots)=>{const end=navn.startsWith('Ende'),c=ad(pt,ad(mu(u,end?PS/2:vt/2),mu(v,vt/2))),h=PS/2;
     const sq=[ad(c,ad(mu(u,-h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,h))),ad(c,ad(mu(u,-h),mu(v,h)))];
     POSTS.push({pt,u,v,sq,lvl,top:lvl+GH+PO,navn,sx,base:base||0,slots:(slots||[]).filter(z=>z&&z.r&&z.r[1]-z.r[0]>1)})};
   const zr=(pts,w)=>{if(!pts)return null;const xs_=pts.map(q=>q[0]),x=w==='start'?Math.min(...xs_):Math.max(...xs_),ys=pts.filter(q=>Math.abs(q[0]-x)<.5).map(q=>q[1]);return ys.length?[Math.min(...ys),Math.max(...ys)]:null};
-  const VGa=n=>VG.find(v=>v.a===n&&v.pure),VGb=n=>VG.find(v=>v.b===n&&v.pure);
+  const pcS=(sd,t,i)=>SV[sd].find(q=>q.start.t===t&&(i==null||q.start.i===i)),pcE=(sd,t,i)=>SV[sd].find(q=>q.end.t===t&&(i==null||q.end.i===i));
   const slot=(f,lab,r_)=>r_?{f,lab,r:r_}:null,ramme=lvl=>[lvl-t-150,lvl-t];
-  if(ES){const g1=VGa(1);if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(g1&&g1.pOut,'start'))]);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(g1&&g1.pIn,'start'))])}
+  if(ES){const go=pcS('out','floor'),gi=pcS('in','floor');if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(go&&go.poly,'start'))]);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(gi&&gi.poly,'start'))])}
   const Ln=(u,v,l,dd)=>{L(P,u[0],u[1],v[0],v[1],l||'TRIN',dd);if(!l||l==='TRIN')out.push(u,v)};
   const Tx=(u,txt,h,l)=>T(P,u[0],u[1]-(h||TH*.7)/3,txt,h||TH*.7,'c',0,l||'TEKST');
   wl.push(ad(Pt,mu(lf,B/2)));
   for(const e of r.els){
-    if(e.t==='R'){const k=e.k;if(k===0)continue;const E=ad(Pt,mu(d,k*g));M3.push({t:'R',P:Pt,d,lf,k,n0:no_});
+    if(e.t==='R'){const k=e.k;if(k===0)continue;const E=ad(Pt,mu(d,k*g));M3.push({t:'R',P:Pt,d,lf,k,n0:no_});sg('out',Pt,d,k*g);sg('in',ad(Pt,mu(lf,B)),d,k*g);
       Ln(Pt,E);Ln(ad(Pt,mu(lf,B)),ad(E,mu(lf,B)));
       Ln(ad(Pt,mu(lf,vt)),ad(E,mu(lf,vt)),'VANGE');Ln(ad(Pt,mu(lf,B-vt)),ad(E,mu(lf,B-vt)),'VANGE');
       for(let i=0;i<=k;i++){const a=ad(Pt,mu(d,i*g));Ln(a,ad(a,mu(lf,B)))}
@@ -303,24 +289,24 @@ function geo(p,r){
       Pt=E;wl.push(ad(Pt,mu(lf,B/2)))}
     else if(e.t==='Q'||e.t==='W'){const I=ad(Pt,mu(lf,B)),O=ad(Pt,mu(d,B)),Pn=ad(O,mu(lf,B));
       Ln(Pt,I);Ln(Pt,O);Ln(O,Pn);Ln(I,Pn);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,B/2)));
-      {const n0=no_,nt=e.t==='W'?3:1,lvl=(n0+nt-1)*s,sx=(xs[n0-1]+xs[n0-1+nt])/2;M3.push({t:e.t,P:Pt,d,lf,n0});
-        const lo=VGb(n0-1),up=VGa(n0+nt);
-        if(e.t==='W'||FI)addPost(I,d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,e.t==='W'?[]:[slot('A','vange, løbet før',zr(lo&&lo.pIn,'end')),slot('B','vange, løbet efter',zr(up&&up.pIn,'start'))]);
-        if(FY)addPost(O,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,e.t==='W'?[]:[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}
+      {const n0=no_,nt=e.t==='W'?3:1,lvl=(n0+nt-1)*s,sx=(xs[n0-1]+xs[n0-1+nt])/2;M3.push({t:e.t,P:Pt,d,lf,n0});sg('out',Pt,d,B);sg('out',O,lf,B);
+        const lo=pcE('in','post',n0),up=pcS('in','post',n0);
+        if(e.t==='W'||FI)addPost(I,d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.poly,'end')),slot('B','vange, løbet efter',zr(up&&up.poly,'start'))]);
+        if(FY){const lo2=pcE('out','corner',n0),up2=pcS('out','corner',n0);addPost(O,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,e.t==='W'?[slot('A','vange, del før hjørnet',zr(lo2&&lo2.poly,'end')),slot('B','vange, del efter hjørnet',zr(up2&&up2.poly,'start'))]:[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}}
       if(e.t==='Q'){Tx(ctr,'Repos ('+no_+')');no_++}
       else{const u0=mu(lf,-1);for(const deg of[30,60]){const a=deg*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),len=B/Math.max(c,sn);Ln(I,ad(I,mu(ad(mu(u0,c),mu(d,sn)),len)))}
         for(const deg of[15,45,75]){const a=deg*Math.PI/180;Tx(ad(I,mu(ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),B*.68)),String(no_++))}}
       wl.push(ctr);Pt=Pn;const nd=lf;lf=mu(d,-1);d=nd;wl.push(ad(Pt,mu(lf,B/2)))}
     else if(e.t==='H'){const W=2*B+r.gap,a=ad(Pt,mu(d,B)),b=ad(a,mu(lf,W)),c=ad(Pt,mu(lf,W));
       Ln(Pt,a);Ln(a,b);Ln(b,c);Ln(c,Pt);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,W/2)));
-      {const n0=no_,lvl=n0*s,sx=(xs[n0-1]+xs[n0])/2;M3.push({t:'H',P:Pt,d,lf,n0,W});
-        const lo=VGb(n0-1),up=VGa(n0+1);
-        if(FI){addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.pIn,'end')),slot('B','reposramme',ramme(lvl))]);
-          addPost(ad(Pt,mu(lf,B+r.gap)),d,lf,lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet efter',zr(up&&up.pIn,'start')),slot('B','reposramme',ramme(lvl))])}
+      {const n0=no_,lvl=n0*s,sx=(xs[n0-1]+xs[n0])/2;M3.push({t:'H',P:Pt,d,lf,n0,W});sg('out',Pt,d,B);sg('out',a,lf,W);sg('out',b,mu(d,-1),B);sg('in',ad(Pt,mu(lf,B)),lf,r.gap);
+        const lo=pcE('in','post',n0),up=pcS('in','post',n0);
+        if(FI){addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.poly,'end')),slot('B','reposramme',ramme(lvl))]);
+          addPost(ad(Pt,mu(lf,B+r.gap)),d,lf,lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet efter',zr(up&&up.poly,'start')),slot('B','reposramme',ramme(lvl))])}
         if(FY){addPost(a,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))]);addPost(b,mu(d,-1),mu(lf,-1),lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}}Tx(ctr,'Halvrepos ('+no_+')');no_++;
       wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
       Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
-  if(ES){const tb=Math.max(0,H-D-TB),gM=VGb(M);if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gM&&gM.pOut,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gM&&gM.pIn,'end'))])}
+  if(ES){const tb=Math.max(0,H-D-TB),go=pcE('out','deck'),gi=pcE('in','deck');if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(go&&go.poly,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gi&&gi.poly,'end'))])}
   M3.push({t:'END',P:Pt,d,lf});
   for(const q of POSTS){const [a,b,c,e2]=q.sq;
     for(const [u,v] of [[a,b],[b,c],[c,e2],[e2,a],[a,c],[b,e2]])L(P,u[0],u[1],v[0],v[1],'STOLPE')}
@@ -343,8 +329,56 @@ function geo(p,r){
   dim(P,x0,y0,x0,y1,-300,(r.lige?'Bredde ':'Ydermål ')+f0(y1-y0));
   if(k1>0)dim(P,0,0,k1*g,0,hr?300:-350,'Løb 1: '+k1+' × '+f1(g));
   T(P,x0,y0-950-TH*2.4,'PLAN  ·  '+NAMES[r.ty]+(r.lige?'':' ('+(p.drej==='h'?'højre':'venstre')+')')+'  ·  bredde '+f0(B),TH*1.1,'l',0,'TEKST');
-  return {S,P,TH,VG,POSTS,M3,PS,GH,mir:!r.lige&&p.drej==='h'};
+  return {S,P,TH,SV,SEG,POSTS,M3,PS,GH,mir:!r.lige&&p.drej==='h'};
 }
+
+/* ---- vanger langs hver sides egen kant, gennem trinforkanterne (buede ved sving) ---- */
+function chaikin(a,it){for(let k=0;k<it;k++){const o=[a[0]];for(let i=0;i<a.length-1;i++){const p0=a[i],p1=a[i+1];o.push([.75*p0[0]+.25*p1[0],.75*p0[1]+.25*p1[1]],[.25*p0[0]+.75*p1[0],.25*p0[1]+.75*p1[1]])}o.push(a[a.length-1]);a=o}return a}
+function clipHP(poly,f){const out=[];for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length],fa=f(A),fb=f(B);if(fa>=0)out.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}return out}
+function bandPoly(nos,vh){let top=nos.length>2?chaikin(nos,3):nos.slice();const n=top.length,nr=v=>{const l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l]};
+  const t0=nr([top[1][0]-top[0][0],top[1][1]-top[0][1]]),t1=nr([top[n-1][0]-top[n-2][0],top[n-1][1]-top[n-2][1]]);
+  top=[[top[0][0]-t0[0]*4000,top[0][1]-t0[1]*4000],...top,[top[n-1][0]+t1[0]*4000,top[n-1][1]+t1[1]*4000]];
+  const bot=top.map((q,i)=>{const a=top[Math.max(0,i-1)],b=top[Math.min(top.length-1,i+1)],t=nr([b[0]-a[0],b[1]-a[1]]);return [q[0]+t[1]*vh,q[1]-t[0]*vh]});
+  return [...top,...bot.reverse()]}
+function stringers(p,r){
+  const B=r.B,g=r.g,s=r.s,t=+p.t||0,no=+p.nose||0,vt=+p.vt||0,vh=+p.vh||0,M=r.m,H=r.H,FI=p.fi==='ja',FY=p.fy==='ja',T30=Math.tan(Math.PI/6),gap=r.gap,kinds=r.tr.map(q=>q.kd);
+  const jW=[];for(let i=1;i<=M;i++)jW[i]=kinds[i-1]==='W'?((i>1&&kinds[i-2]==='W'&&jW[i-1]<2)?jW[i-1]+1:0):-1;
+  const run=[];{let rn=0,prev='';for(let i=1;i<=M;i++){if(kinds[i-1]==='R'&&prev!=='R')rn++;run[i]=kinds[i-1]==='R'?rn:0;prev=kinds[i-1]}}
+  const build=sd=>{const nu=[0],w=[0],corners=[];let u=0;
+    for(let i=1;i<=M;i++){const k=kinds[i-1];nu[i]=u;let ww;
+      if(sd==='sec')ww=r.tr[i-1].len;
+      else if(k==='R')ww=g;else if(k==='Q')ww=sd==='in'?0:2*B;else if(k==='H')ww=sd==='in'?gap:2*B+(2*B+gap);
+      else{ww=sd==='in'?0:[B*T30,2*B*(1-T30),B*T30][jW[i]];if(sd==='out'&&jW[i]===0)corners.push({u:u+B,i})}
+      w[i]=ww;u+=ww}
+    nu[M+1]=u;
+    const ST=[];let cur=null,pend={t:'floor'};const close=e=>{if(cur){cur.end=e;ST.push(cur);cur=null}};
+    for(let i=1;i<=M;i++){const k=kinds[i-1];
+      if(k==='R'||(k==='W'&&sd!=='in')){if(!cur)cur={start:pend,T:[]};cur.T.push(i)}
+      else if(k==='Q'||k==='H'){const free=sd==='in'?FI:(sd==='out'?FY:false),post=sd==='in'&&FI;
+        close(post?{t:'post',u:nu[i]+vt/2,cap:i*s,i}:{t:'landing',i});
+        pend=post?{t:'post',u:nu[i+1]-vt/2,i}:(free?{t:'landingFree',i}:{t:'landingWall',i})}
+      else if(k==='W'&&sd==='in'&&jW[i]===0){close({t:'post',u:nu[i]+vt/2,cap:null,i});pend={t:'post',u:nu[i]-vt/2,i}}}
+    close({t:'deck'});
+    const pieces=[];
+    for(const st of ST){if(!st.T.length)continue;const first=st.T[0],last=st.T[st.T.length-1];
+      const pts=st.T.map(i=>[nu[i],i*s+50]);pts.push([nu[last+1],(last+1)*s+50]);
+      let poly=bandPoly(pts,vh);const S0=st.start,E=st.end,cut=(f)=>{poly=clipHP(poly,f)};
+      if(S0.t==='floor'){cut(q=>q[1]);cut(q=>q[0]-(nu[first]-no-20))}
+      else if(S0.t==='landingWall'){cut(q=>q[1]-S0.i*s);cut(q=>q[0]-nu[S0.i]);if(sd!=='sec')cut(q=>q[0]-(nu[S0.i+1]-(sd==='out'?B:(kinds[S0.i-1]==='H'?gap:0))))}
+      else if(S0.t==='landingFree'){cut(q=>q[1]-(S0.i*s-t-150));cut(q=>q[0]-(nu[first]-no-20))}
+      else if(S0.t==='post')cut(q=>q[0]-S0.u);
+      if(E.t==='deck'){cut(q=>H-q[1]);cut(q=>nu[M+1]-q[0])}
+      else if(E.t==='landing'){cut(q=>E.i*s-q[1]);cut(q=>nu[E.i]-q[0])}
+      else if(E.t==='post'){cut(q=>E.u-q[0]);if(E.cap!=null)cut(q=>E.cap-q[1])}
+      const cs=sd==='out'?corners.filter(c=>c.u>Math.min(...poly.map(q=>q[0]))+1&&c.u<Math.max(...poly.map(q=>q[0]))-1):[];
+      const bounds=[{t:'start'},...cs.map(c=>({t:'corner',u:c.u,i:c.i})),{t:'end'}];
+      for(let k=0;k<bounds.length-1;k++){let pp=poly;const a=bounds[k],b=bounds[k+1];if(a.t==='corner')pp=clipHP(pp,q=>q[0]-a.u);if(b.t==='corner')pp=clipHP(pp,q=>b.u-q[0]);
+        const u0=Math.min(...pp.map(q=>q[0])),u1=Math.max(...pp.map(q=>q[0]));
+        const T=st.T.filter(i=>nu[i]+w[i]>u0+1&&nu[i]-no<u1-1),nd=bounds.length-1;
+        pieces.push({sd,poly:pp,u0,u1,T,nu,w,start:a.t==='corner'?{t:'corner',u:a.u,i:a.i}:S0,end:b.t==='corner'?{t:'corner',u:b.u,i:b.i}:E,
+          del:nd>1?(k+1)+'/'+nd:'',curved:st.T.some(i=>kinds[i-1]==='W'),runs:[...new Set(T.map(i=>run[i]).filter(Boolean))],sving:T.some(i=>kinds[i-1]==='W')})}}
+    return pieces};
+  return {in:build('in'),out:build('out'),sec:build('sec')}}
 
 /* ---- komponenter: emnetegninger + stykliste ---- */
 function mkTools(TH){const a=[];
@@ -364,13 +398,13 @@ function mkTools(TH){const a=[];
   return {a,L,T,poly,adim}}
 const area=pts=>pts.reduce((s,q,i)=>{const w=pts[(i+1)%pts.length];return s+q[0]*w[1]-w[0]*q[1]},0)/2;
 /* mål på alle kanter + vinkler i alle hjørner */
-function fullDims(k,pts,TH,off){const o=area(pts)>0?-1:1;
-  pts.forEach((q,i)=>{const w=pts[(i+1)%pts.length];k.adim(q,w,o*(off||110),f0(Math.hypot(w[0]-q[0],w[1]-q[1])))});
+function fullDims(k,pts,TH,off,curve){const o=area(pts)>0?-1:1;
+  pts.forEach((q,i)=>{const w=pts[(i+1)%pts.length];if(curve&&Math.hypot(w[0]-q[0],w[1]-q[1])<100)return;k.adim(q,w,o*(off||110),f0(Math.hypot(w[0]-q[0],w[1]-q[1])))});
   pts.forEach((q,i)=>{const pv=pts[(i-1+pts.length)%pts.length],nx=pts[(i+1)%pts.length];
     const a1=[pv[0]-q[0],pv[1]-q[1]],a2=[nx[0]-q[0],nx[1]-q[1]],l1=Math.hypot(...a1),l2=Math.hypot(...a2);if(l1<1||l2<1)return;
     let ang=Math.acos(Math.max(-1,Math.min(1,(a1[0]*a2[0]+a1[1]*a2[1])/(l1*l2))))*180/Math.PI;
     const cr=(q[0]-pv[0])*(nx[1]-q[1])-(q[1]-pv[1])*(nx[0]-q[0]),ccw=area(pts)>0;if(ccw?cr<0:cr>0)ang=360-ang;
-    if(Math.abs(ang-90)<.05)return;
+    if(Math.abs(ang-90)<.05)return;if(curve&&(Math.abs(ang-180)<12||Math.min(l1,l2)<100))return;
     const bis=[a1[0]/l1+a2[0]/l2,a1[1]/l1+a2[1]/l2],bl=Math.hypot(...bis)||1,d=ang>180?-1:1,r_=Math.min(TH*2.2,l1*.45,l2*.45);
     k.T(q[0]+d*bis[0]/bl*r_,q[1]+d*bis[1]/bl*r_-TH*.3,f1(ang)+'°',TH*.7,'c',0,'MAAL')})}
 
@@ -404,33 +438,41 @@ function comps(p,r,g){
     add({navn:'Reposplade, kvartrepos',maal:f0(B)+' × '+f0(B)+' × '+f0(t),stk:nQ,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.',ents:k.a})}
   if(nH>0){const W=2*B+r.gap,k=mkTools(TH),pts=[[0,0],[W,0],[W,B],[0,B]];k.poly(pts);k.adim([0,0],[W,0],-140,f0(W));k.adim([0,B],[0,0],-140,f0(B));k.T(W/2,B/2,'Halvrepos',TH*.8);
     add({navn:'Reposplade, halvrepos',maal:f0(W)+' × '+f0(B)+' × '+f0(t),stk:nH,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.',ents:k.a})}
-  /* vanger */
-  const seen=new Map();let run=0,mixed=false;
-  const LR=sd=>(r.lige||p.drej!=='h')?(sd==='in'?'venstre':'højre'):(sd==='in'?'højre':'venstre');
-  const sideN=sd=>LR(sd)+(r.lige?'':sd==='in'?' (inderside)':' (yderside)');
-  for(const v of g.VG){run++;if(!v.pure){mixed=true;continue}
-   for(const [sd,src] of [['out',v.pOut],['in',v.pIn]]){
-    const th=Math.atan(v.sl),cs=Math.cos(th),sn=Math.sin(th),R=q=>[q[0]*cs+q[1]*sn,-q[0]*sn+q[1]*cs];
-    let pts=src.map(R);const mx=Math.min(...pts.map(q=>q[0])),my=Math.min(...pts.map(q=>q[1])),Tq=q=>[q[0]-mx,q[1]-my];pts=pts.map(Tq);
+  /* vanger – én tegning pr. vange (venstre og højre hver for sig), med noter til trin og stødtrin */
+  const seen=new Map(),LR=sd=>(r.lige||p.drej!=='h')?(sd==='in'?'venstre':'højre'):(sd==='in'?'højre':'venstre');
+  const sideN=sd=>LR(sd)+(r.lige?'':sd==='in'?' (inderside)':' (yderside)'),RT=Math.max(1,+p.rt||0),STJ=p.st==='ja';
+  const yAt=(pts,x)=>{const ys=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[0]-x)*(b[0]-x)<=0&&a[0]!==b[0])ys.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]))}return ys.length?[Math.min(...ys),Math.max(...ys)]:null};
+  for(const sd of ['out','in'])for(const pc of g.SV[sd]){
+    const T=pc.T,nu=pc.nu,w=pc.w,f=T[0],l=T[T.length-1],th=T.length>1?Math.atan2((l-f)*r.s,nu[l]-nu[f]):Math.atan2(r.s,r.g);
+    const cs=Math.cos(th),sn=Math.sin(th),R=q=>[q[0]*cs+q[1]*sn,-q[0]*sn+q[1]*cs];
+    let pts=pc.poly.map(R);const mx=Math.min(...pts.map(q=>q[0])),my=Math.min(...pts.map(q=>q[1])),Tq=q=>[q[0]-mx,q[1]-my];pts=pts.map(Tq);
     const sig=LR(sd)+':'+pts.map(q=>Math.round(q[0])+','+Math.round(q[1])).join(';');
-    if(seen.has(sig)){const o=seen.get(sig);o.stk+=1;o.sides.push([run,sd]);continue}
+    if(seen.has(sig)){seen.get(sig).stk++;continue}
     const k=mkTools(60);k.poly(pts,'VANGE');
-    const top=Math.max(...pts.map(q=>q[1]));
-    const noses=[];for(let i=v.a;i<=v.b;i++){const rc=[[v.xs[i-1]-no,i*r.s],[v.xs[i],i*r.s],[v.xs[i],i*r.s-t],[v.xs[i-1]-no,i*r.s-t]].map(R).map(Tq);k.poly(rc,'HUL',true);noses.push(rc[0]);if(p.st==='ja'){const RT=Math.max(1,+p.rt||0),x=v.xs[i-1];k.poly([[x,(i-1)*r.s],[x+RT,(i-1)*r.s],[x+RT,i*r.s-t],[x,i*r.s-t]].map(R).map(Tq),'HUL',true)}}
-    fullDims(k,pts,60,120);
-    const tl=pts.filter(q=>Math.abs(q[1]-top)<1).sort((a,b)=>a[0]-b[0])[0]||[0,top];
-    const ch=[tl[0],...noses.map(q=>q[0])];const yc=top+120+60*3.2;
-    for(let i=0;i<ch.length-1;i++)k.adim([ch[i],top],[ch[i+1],top],yc-top,f1(ch[i+1]-ch[i]),60*.7);
-    if(noses.length)k.adim([noses[0][0],top],[noses[0][0],noses[0][1]],-70,f1(top-noses[0][1]),60*.7);
+    const top=Math.max(...pts.map(q=>q[1])),noses=[];
+    const cl=(a,b)=>[Math.max(a,pc.u0),Math.min(b,pc.u1)],inP=pl=>clipHP(pl,q=>q[0]-pc.u0).length?clipHP(clipHP(pl,q=>q[0]-pc.u0),q=>pc.u1-q[0]):[];
+    for(const i of T){const rc=inP([[nu[i]-no,i*r.s],[nu[i]+w[i],i*r.s],[nu[i]+w[i],i*r.s-t],[nu[i]-no,i*r.s-t]]);if(rc.length>2){k.poly(rc.map(R).map(Tq),'NOT');if(nu[i]-no>=pc.u0-1)noses.push(Tq(R([nu[i]-no,i*r.s])))}
+      if(STJ){const rr=inP([[nu[i],(i-1)*r.s],[nu[i]+RT,(i-1)*r.s],[nu[i]+RT,i*r.s-t],[nu[i],i*r.s-t]]);if(rr.length>2)k.poly(rr.map(R).map(Tq),'NOT')}}
+    if(STJ&&pc.end.t==='deck'){const x=nu[r.m+1]-RT;k.poly([[x,r.m*r.s],[x+RT,r.m*r.s],[x+RT,(r.m+1)*r.s-t],[x,(r.m+1)*r.s-t]].map(R).map(Tq),'NOT')}
+    fullDims(k,pts,60,120,true);
+    const tl=pts.filter(q=>Math.abs(q[1]-top)<1).sort((a,b)=>a[0]-b[0])[0]||[Math.min(...pts.map(q=>q[0])),top];
+    const ch=[tl[0],...noses.map(q=>q[0])].sort((a,b)=>a-b);const yc=top+120+60*3.2;
+    for(let i=0;i<ch.length-1;i++)if(ch[i+1]-ch[i]>5)k.adim([ch[i],top],[ch[i+1],top],yc-top,f1(ch[i+1]-ch[i]),60*.7);
+    if(noses.length){const n0=noses.slice().sort((a,b)=>a[0]-b[0])[0];k.adim([n0[0],top],[n0[0],n0[1]],-70,f1(top-n0[1]),60*.7)}
     const len=Math.max(...pts.map(q=>q[0]));
-    if(LR(sd)==='venstre')for(const e of k.a){if(e.k==='L'){e.x1=-e.x1;e.x2=-e.x2}else{e.x=-e.x;if(e.r)e.r=-e.r}}
-    const o={navn:'Vange',maal:f0(len)+' × '+f0(vh)+' × '+f0(vt),stk:1,sides:[[run,sd]],wide:true,ents:k.a,
-      note:'Trinforkanter kædemålt langs overkant fra forreste hjørne (c/c '+f1(Math.hypot(r.g,r.s))+'). Indfræsning '+f0(nf)+' mm, stiplet = trin.'};
-    seen.set(sig,add(o))}}
-  for(const o of seen.values()){const sd=o.sides[0][1],runs=[...new Set(o.sides.map(z=>z[0]))];
-    o.navn='Vange, '+(r.lige?'':'løb '+runs.join(' og ')+', ')+sideN(sd);
-    o.note=(LR(sd)==='venstre'?'Venstre vange – tegnet set fra ydersiden (spejlvendt af højre). ':'Højre vange – tegnet set fra ydersiden. ')+o.note;
-    if(!r.lige&&o.sides.some(([rn])=>rn>1)&&((sd==='in'&&p.fi!=='ja')||(sd==='out'&&p.fy!=='ja')))o.note='Vange ved væg: fortsætter ned langs væggen og står på reposen. '+o.note}
+    if(LR(sd)==='venstre')for(const e of k.a){if(e.k==='L'){e.x1=len-e.x1;e.x2=len-e.x2}else{e.x=len-e.x;if(e.r)e.r=-e.r}}
+    const ord=[];if(pc.curved){const xs_=[...new Set([0,...noses.map(q=>Math.round(q[0])),Math.round(len)])].filter(x=>x>=0&&x<=len).sort((a,b)=>a-b);
+      k.T(0,-520,'Ordinater (mm) målt fra venstre ende, vinkelret på bundlinjen:',46,'l');
+      xs_.forEach((x,j)=>{const yy=yAt(pts,Math.min(len-.5,Math.max(.5,x)));if(!yy)return;const xd=LR(sd)==='venstre'?len-x:x;ord.push([xd,yy]);});
+      ord.sort((a,b)=>a[0]-b[0]).forEach(([x,yy],j)=>k.T((j%4)*1150,-620-Math.floor(j/4)*85,'x '+f0(x)+':  uk '+f0(yy[0])+'  ok '+f0(yy[1]),42,'l'))}
+    const navn='Vange, '+(r.lige?'':(pc.runs.length?'løb '+pc.runs.join('+'):'')+(pc.sving?(pc.runs.length?' + sving':'sving'):'')+(pc.del?' (del '+pc.del+')':'')+', ')+sideN(sd);
+    let note=(LR(sd)==='venstre'?'Venstre vange – set fra ydersiden (spejlvendt af højre). ':'Højre vange – set fra ydersiden. ')+'Noter til trin'+(STJ?' og stødtrin':'')+' '+f0(nf)+' mm dybe (optrukket). Trinforkanter kædemålt langs overkant.';
+    if(pc.curved)note='Buet vange: følger trinforkanterne gennem svinget, overkant 50 mm over forkant. Lav skabelon efter ordinaterne. '+note;
+    if(pc.start.t==='corner'||pc.end.t==='corner')note+=' Samles i hjørnet med den anden del.';
+    if(pc.start.t==='landingWall')note='Vange ved væg: fortsætter ned langs væggen og står på reposen. '+note;
+    if(pc.end.t==='landing')note='Afskåret i overkant repos. '+note;if(pc.end.t==='deck')note='Afskåret i overkant dæk. '+note;
+    if(pc.start.t==='post'||pc.end.t==='post')note+=' Går ind til midten af hjørnestolpen.';
+    seen.set(sig,add({navn,maal:f0(len)+' × '+f0(vh)+' × '+f0(vt),stk:1,wide:true,ents:k.a,note}))}
   {const grp=new Map();for(const q of g.POSTS){const key=Math.round(q.top)+'|'+Math.round(q.lvl)+'|'+Math.round(q.base)+'|'+q.slots.map(z=>z.f+Math.round(z.r[0])+'-'+Math.round(z.r[1])).join(',');if(!grp.has(key))grp.set(key,{q,stk:0,navne:new Set()});const o=grp.get(key);o.stk++;o.navne.add(q.navn)}
     for(const {q,stk,navne} of grp.values()){const PS=g.PS,len=q.top-q.base,k=mkTools(60),D_=+p.D||0,faces=[...new Set(q.slots.map(z=>z.f))];if(!faces.length)faces.push('A');
       const lv=q.lvl-q.base,gl=lv+g.GH,mk=[];if(q.base>0){mk.push([lv-D_,'Dæk underkant']);mk.push([lv,'Overkant gulv'])}else mk.push([lv,q.lvl===r.s?'Overkant 1. trin':'Overkant trin/repos']);mk.push([gl,'Gelænder overkant']);
@@ -447,7 +489,7 @@ function comps(p,r,g){
       const gl_=gl;
       add({navn:(()=>{const n=[...navne];const hj=n.filter(x=>x.startsWith('Hjørne')),en=n.filter(x=>x.startsWith('Ende'));return [hj.length?'Hjørnestolpe'+(hj.length>1?' (inder- og yderside)':hj[0].slice(12)):'',en.length?en.join(' / '):''].filter(Boolean).join(' / ')})(),maal:f0(len)+' × '+f0(PS)+' × '+f0(PS),stk,wide:true,ents:k.a,
         note:(q.base>0?'Bund '+f0(lv-D_)+' mm under dækkets underkant; monteres på dækforkant/vange. Mål fra bund: '+f0(lv)+' = overkant gulv, ':'Står på underste gulv. Mål fra bund: '+f0(lv)+' = overkant trin/repos ved stolpen, ')+f0(gl_)+' = gelænder overkant. Stolpen står midt i vangen'+(q.slots.length?'; udfræsninger '+f0(vt)+' mm brede og '+f0(PS/2)+' mm dybe (til midten) på '+(faces.length>1?'to tilstødende sider (A og B)':'én side')+'.':'; udfræsning tilpasses svinget på stedet.')})}}
-  if(mixed)add({navn:'Vanger ved svingtrin',maal:'–',stk:'–',note:'Yder- og indervange i svinget samt hjørnestolpe måles og tilpasses på stedet (svingtrin i udfoldet snit).',ents:null});
+  if(false)add({navn:'Vanger ved svingtrin',maal:'–',stk:'–',note:'Yder- og indervange i svinget samt hjørnestolpe måles og tilpasses på stedet (svingtrin i udfoldet snit).',ents:null});
   return out}
 
 /* ---- 3D-oversigt (egen lille renderer, ingen biblioteker) ---- */
@@ -466,19 +508,17 @@ function model3D(p,r,g){
   for(const m of g.M3){const {P:P0,d,lf}=m;
     if(m.t==='R'){for(let i=0;i<m.k;i++){const z=(m.n0+i)*s;prism(rect(P0,d,lf,i*gg-no,(i+1)*gg,0,B),z-t,z,C.tr);
         if(ST)prism(rect(P0,d,lf,i*gg,i*gg+RT,vt,B-vt),z-s,z-t,C.ri)}
-      const v=g.VG.find(q=>q.a===m.n0&&q.pure);let prof,profI;
-      if(v){prof=v.pOut.map(q=>[q[0]-r.xs[m.n0-1],q[1]]);profI=v.pIn.map(q=>[q[0]-r.xs[m.n0-1],q[1]])}
-      else{const z0=m.n0*s+50,L_=m.k*gg,zt=a=>z0+a*s/gg;prof=[[-no-20,zt(-no-20)-vv],[L_,zt(L_)-vv],[L_,zt(L_)],[-no-20,zt(-no-20)]]}
-      wall(P0,d,lf,vt,prof,C.va);wall(ad(P0,mu(lf,B-vt)),d,lf,vt,profI||prof,C.va)}
+}
     else if(m.t==='Q'){const z=m.n0*s;prism(rect(P0,d,lf,-no,B,0,B),z-t,z,C.tr);prism(rect(P0,d,lf,0,B,0,B),z-t-150,z-t,C.va);if(ST)prism(rect(P0,d,lf,0,RT,vt,B-vt),z-s,z-t,C.ri)}
     else if(m.t==='H'){const z=m.n0*s;prism(rect(P0,d,lf,-no,B,0,m.W),z-t,z,C.tr);prism(rect(P0,d,lf,0,B,0,m.W),z-t-150,z-t,C.va);if(ST)prism(rect(P0,d,lf,0,RT,vt,B-vt),z-s,z-t,C.ri)}
     else if(m.t==='W'){const I=ad(P0,mu(lf,B)),u0=mu(lf,-1),dir=a=>ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),hit=a=>ad(I,mu(dir(a),B/Math.max(Math.cos(a),Math.sin(a)))),O=ad(P0,mu(d,B));
       const R30=Math.PI/6,polys=[[I,P0,hit(R30)],[I,hit(R30),O,hit(2*R30)],[I,hit(2*R30),ad(O,mu(lf,B))]];
       polys.forEach((pl,j)=>{const z=(m.n0+j)*s;prism(pl,z-t,z,C.tr)});
-      /* ydervange i svinget (enkel) */
-      const z1=m.n0*s+50,z3=(m.n0+3)*s+50;wall(P0,d,lf,vt,[[0,z1-vv],[B,(z1+z3)/2-vv],[B,(z1+z3)/2],[0,z1]],C.va);
-      wall(O,lf,mu(d,-1),vt,[[0,(z1+z3)/2-vv],[B,z3-vv],[B,z3],[0,(z1+z3)/2]],C.va)}
+}
     else if(m.t==='END'){prism(rect(P0,d,lf,0,1400,-300,B+300),H-D,H,C.sl)}}
+  for(const sd of ['out','in'])for(const pc of g.SV[sd]){const um=(pc.u0+pc.u1)/2,sgs=g.SEG[sd].filter(q=>q.len>0);if(!sgs.length)continue;
+    let sg=sgs.find(q=>um>=q.u0-1&&um<=q.u0+q.len+1);if(!sg)sg=sgs.reduce((a,b)=>Math.abs(um-(b.u0+b.len/2))<Math.abs(um-(a.u0+a.len/2))?b:a);
+    const inw=sd==='out'?[-sg.dir[1],sg.dir[0]]:[sg.dir[1],-sg.dir[0]];wall(sg.A,sg.dir,inw,vt,pc.poly.map(q=>[q[0]-sg.u0,q[1]]),C.va)}
   if(r.lige&&r.xe>-900){const xe=Math.max(-1500,r.xe);prism([[-1500,-300],[xe,-300],[xe,B+300],[-1500,B+300]],H-D,H,C.sl)}
   for(const q of g.POSTS)prism(q.sq,q.base,q.top,C.po);
   /* gulv */
@@ -513,7 +553,7 @@ function svgStr(a,full){const [x0,y0,x1,y1]=bounds(a),pd=250;
   return o+'</svg>'}
 
 /* ---- DXF (R12, ASCII) ---- */
-const LAY=[['STOLPE',6,0],['KOMP',7,0],['TRIN',7,0],['VANGE',3,0],['DAEK',8,0],['HUL',8,1],['MAAL',1,0],['TEKST',7,0],['GANGLINJE',5,0]];
+const LAY=[['NOT',30,0],['STOLPE',6,0],['KOMP',7,0],['TRIN',7,0],['VANGE',3,0],['DAEK',8,0],['HUL',8,1],['MAAL',1,0],['TEKST',7,0],['GANGLINJE',5,0]];
 const dx=s=>s.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
 function dxf(g,r,c){const o=[],w=(c,v)=>o.push(String(c),String(v)),n=v=>(+v).toFixed(3);
   const off=r.H+1800,ents=[...g.S,...g.P.map(e=>e.k==='L'?{...e,y1:e.y1+off,y2:e.y2+off}:{...e,y:e.y+off})];
@@ -538,7 +578,7 @@ function dxf(g,r,c){const o=[],w=(c,v)=>o.push(String(c),String(v)),n=v=>(+v).to
 function pdfBytes(g,r,p,cl,img){
   const W=842,Hp=595,M=24,n2=v=>(+v).toFixed(2);
   const enc=s=>String(s).replace(/−/g,'-').replace(/–/g,'\x96').replace(/→/g,'->').replace(/[^\x00-\xff\x96]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
-  const COL={MAAL:[.78,.22,.12],DAEK:[.45,.45,.45],HUL:[.45,.45,.45],GANGLINJE:[.18,.44,.69]},LW={STOLPE:.8,KOMP:.7,TRIN:.6,VANGE:.8,MAAL:.3,DAEK:.5,HUL:.4,GANGLINJE:.4,TEKST:.4};
+  const COL={NOT:[.48,.29,.13],MAAL:[.78,.22,.12],DAEK:[.45,.45,.45],HUL:[.45,.45,.45],GANGLINJE:[.18,.44,.69]},LW={NOT:.5,STOLPE:.8,KOMP:.7,TRIN:.6,VANGE:.8,MAAL:.3,DAEK:.5,HUL:.4,GANGLINJE:.4,TEKST:.4};
   let o=[];const pages=[o];
   const col=l=>COL[l]||[0,0,0];
   const txt=(x,y,s,h,al,rot,c)=>{const a=(rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),w=al==='c'?String(s).length*h*.5:0;const [cr,cg,cb]=c||[0,0,0];
