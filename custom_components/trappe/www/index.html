@@ -126,6 +126,8 @@ svg .KOMP{stroke-width:1.5}
 <label>Vangehøjde<input id="vh" type="number" inputmode="numeric"></label>
 <label>Vangetykkelse<input id="vt" type="number" inputmode="numeric"></label>
 <label>Indfræsning<input id="nf" type="number" inputmode="numeric"></label>
+<label>Stødtrin<select id="st"><option value="nej">Nej (åben trappe)</option><option value="ja">Ja</option></select></label>
+<label class="xS">Stødtrin tykkelse<input id="rt" type="number" inputmode="numeric"></label>
 </fieldset>
 </form>
 <div class="btns" style="margin-top:10px"><button class="p" id="bSave" type="button">Gem trappe</button><button id="bNew" type="button">Ny</button></div>
@@ -165,8 +167,8 @@ svg .KOMP{stroke-width:1.5}
 <script>
 {
 const $=id=>document.getElementById(id);
-const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf'];
-const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15};
+const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf','st','rt'];
+const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15,st:'nej',rt:21};
 const SEQ={lige:['R'],kr:['R','Q','R'],ks:['R','W','R'],uh:['R','H','R'],u2:['R','Q','R','Q','R'],us:['R','W','R','W','R']};
 const NAMES={lige:'Lige trappe',kr:'Kvartsving med repos',ks:'Kvartsving med svingtrin',uh:'U-trappe, 2 løb + halvrepos',u2:'U-trappe, 3 løb + 2 kvartrepos',us:'U-trappe med svingtrin'};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -182,6 +184,7 @@ function vis(){const ty=$('type').value,lige=ty==='lige';
   for(const e of document.querySelectorAll('.xT'))e.style.display=lige?'none':'';
   for(const e of document.querySelectorAll('.x3'))e.style.display=SEQ[ty].length===5?'':'none';
   for(const e of document.querySelectorAll('.xU'))e.style.display=ty[0]==='u'?'':'none';
+  for(const e of document.querySelectorAll('.xS'))e.style.display=$('st').value==='ja'?'':'none';
   $('Lw').style.display=lige&&$('mode').value==='L'?'':'none'}
 function fill(p){for(const k of F){$(k).value=p[k]??DEF[k]}vis()}
 
@@ -226,6 +229,7 @@ function geo(p,r){
       for(const x of[x1,x2])L(a,x-k/2,y-k/2,x+k/2,y+k/2,'MAAL');T(a,(x1+x2)/2,y+35,txt,TH*.85,'c',0,'MAAL')}
     else{const x=x1+off,sg=Math.sign(off)||1;L(a,x1+sg*40,y1,x+sg*k,y1,'MAAL');L(a,x2+sg*40,y2,x+sg*k,y2,'MAAL');L(a,x,y1-k,x,y2+k,'MAAL');
       for(const y of[y1,y2])L(a,x-k/2,y-k/2,x+k/2,y+k/2,'MAAL');T(a,x-35,(y1+y2)/2,txt,TH*.85,'c',90,'MAAL')}};
+  const ST=p.st==='ja',RT=Math.max(1,+p.rt||0);
   const {H,s,g,B,xs,tr}=r,M=tr.length,xT=r.L,no=+p.nose||0,t=+p.t||0,D=+p.D||0,vt=+p.vt||0;
 
   /* SNIT (udfoldet langs ganglinjen for svingede trapper) */
@@ -235,7 +239,9 @@ function geo(p,r){
   poly(S,[[xT+900,H],[xT,H],[xT,H-D],[xT+900,H-D]],'DAEK',false);
   for(let i=1;i<=M;i++){const q=tr[i-1],x0=xs[i-1]-no,x1=xs[i],y=i*s;poly(S,[[x0,y],[x1,y],[x1,y-t],[x0,y-t]],'TRIN',true);
     if(q.kd==='Q'||q.kd==='H'){poly(S,[[xs[i-1],y-t],[x1,y-t],[x1,y-t-150],[xs[i-1],y-t-150]],'VANGE',true);T(S,(xs[i-1]+x1)/2,y+TH*.4,'Repos ('+i+')',TH*.7,'c',0,'TEKST')}
-    else T(S,xs[i-1]+q.len/2,y+TH*.4,String(i),TH*.7,'c',0,'TEKST')}
+    else T(S,xs[i-1]+q.len/2,y+TH*.4,String(i),TH*.7,'c',0,'TEKST');
+    if(ST)poly(S,[[xs[i-1],(i-1)*s],[xs[i-1]+RT,(i-1)*s],[xs[i-1]+RT,y-t],[xs[i-1],y-t]],'TRIN',true)}
+  if(ST)poly(S,[[xT-RT,M*s],[xT,M*s],[xT,M*s+s-t],[xT-RT,M*s+s-t]],'TRIN',true);
   /* vanger pr. løb */
   const VG=[];
   for(let a=1;a<=M;){if(tr[a-1].kd==='Q'||tr[a-1].kd==='H'){a++;continue}
@@ -339,7 +345,16 @@ function comps(p,r,g){
     if(nf>0){k.L(nf,0,nf,D,'HUL',true);k.L(Lt-nf,0,Lt-nf,D,'HUL',true);k.adim([0,D],[nf,D],120,f0(nf),TH*.7);k.adim([Lt-nf,D],[Lt,D],120,f0(nf),TH*.7)}
     k.L(0,no,Lt,no,'HUL',true);k.adim([Lt,0],[Lt,no],-90,f0(no),TH*.7);
     k.T(Lt/2,no+TH*.5,'Stigningslinje',TH*.7);k.T(Lt/2,-TH*.2-140-TH*1.9,'FORKANT',TH*.8);
-    add({navn:'Trin',maal:f0(Lt)+' × '+f0(D)+' × '+f0(t),stk:nR,note:'Indfræses '+f0(nf)+' mm i hver vange. Udhæng '+f0(no)+' mm.',ents:k.a})}
+    add({navn:'Trin',maal:f0(Lt)+' × '+f0(D)+' × '+f0(t),stk:nR,note:'Indfræses '+f0(nf)+' mm i hver vange. Udhæng '+f0(no)+' mm.'+(p.st==='ja'?' Stødtrin står bag forkant (på stigningslinjen).':''),ents:k.a})}
+  if(p.st==='ja'){const RT=Math.max(1,+p.rt||0),hs=r.s-t,Lt=B-2*vt+2*nf;
+    const riser=(len,navn,stk,note,ends)=>{const k=mkTools(TH),pts=[[0,0],[len,0],[len,hs],[0,hs]];k.poly(pts);
+      k.adim([0,0],[len,0],-140,f0(len));k.adim([0,hs],[0,0],-140,f0(hs));
+      if(nf>0){for(const x of ends==='begge'?[nf,len-nf]:[len-nf])k.L(x,0,x,hs,'HUL',true);k.adim([len-nf,hs],[len,hs],120,f0(nf),TH*.7)}
+      k.T(len/2,hs/2-TH*.3,'Stødtrin, '+f0(RT)+' mm',TH*.75);add({navn,maal:f0(len)+' × '+f0(hs)+' × '+f0(RT),stk,note,ents:k.a})};
+    const nN=nR+nQ+nH+1;riser(Lt,'Stødtrin',nN,'Højde = stigning − trintykkelse ('+f1(r.s)+' − '+f0(t)+'). Indfræses '+f0(nf)+' mm i hver vange. Inkl. øverste stødtrin under overgulv.','begge');
+    if(nW>0){const Be=B-e,c30=Math.cos(Math.PI/6);
+      riser(Be+nf,'Stødtrin, sving (forrest)',nW,'Under svingtrin A. Inderende tilpasses hjørnestolpe, yderende indfræses i vange.','en');
+      riser(Be/c30+nf,'Stødtrin, sving (skrå)',2*nW,'Under svingtrin B og den spejlvendte A. Yderende afskæres 60° mod vangen og indfræses; inderende tilpasses hjørnestolpe.','en')}}
   if(nW>0){const Be=B-e,tn=Math.tan(Math.PI/6);
     {const k=mkTools(TH),pts=[[0,-no],[Be,-no],[Be,Be*tn],[0,0]];k.poly(pts);fullDims(k,pts,TH);
       k.L(0,0,Be,0,'HUL',true);k.T(Be*.55,Be*tn*.25,'Svingtrin A',TH*.8);
@@ -360,7 +375,7 @@ function comps(p,r,g){
     if(seen.has(sig)){const o=seen.get(sig);o.stk+=2;o.runs.push(run);continue}
     const k=mkTools(60);k.poly(pts,'VANGE');
     const top=Math.max(...pts.map(q=>q[1]));
-    const noses=[];for(let i=v.a;i<=v.b;i++){const rc=[[v.xs[i-1]-no,i*r.s],[v.xs[i],i*r.s],[v.xs[i],i*r.s-t],[v.xs[i-1]-no,i*r.s-t]].map(R).map(Tq);k.poly(rc,'HUL',true);noses.push(rc[0])}
+    const noses=[];for(let i=v.a;i<=v.b;i++){const rc=[[v.xs[i-1]-no,i*r.s],[v.xs[i],i*r.s],[v.xs[i],i*r.s-t],[v.xs[i-1]-no,i*r.s-t]].map(R).map(Tq);k.poly(rc,'HUL',true);noses.push(rc[0]);if(p.st==='ja'){const RT=Math.max(1,+p.rt||0),x=v.xs[i-1];k.poly([[x,(i-1)*r.s],[x+RT,(i-1)*r.s],[x+RT,i*r.s-t],[x,i*r.s-t]].map(R).map(Tq),'HUL',true)}}
     fullDims(k,pts,60,120);
     const tl=pts.filter(q=>Math.abs(q[1]-top)<1).sort((a,b)=>a[0]-b[0])[0]||[0,top];
     const ch=[tl[0],...noses.map(q=>q[0])];const yc=top+120+60*3.2;
@@ -410,7 +425,7 @@ function dxf(g,r,c){const o=[],w=(c,v)=>o.push(String(c),String(v)),n=v=>(+v).to
 /* ---- PDF-tegneark (A4 liggende, vektor) ---- */
 function pdfBytes(g,r,p,cl){
   const W=842,Hp=595,M=24,n2=v=>(+v).toFixed(2);
-  const enc=s=>String(s).replace(/–/g,'\x96').replace(/→/g,'->').replace(/[^\x00-\xff\x96]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
+  const enc=s=>String(s).replace(/−/g,'-').replace(/–/g,'\x96').replace(/→/g,'->').replace(/[^\x00-\xff\x96]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
   const COL={MAAL:[.78,.22,.12],DAEK:[.45,.45,.45],HUL:[.45,.45,.45],GANGLINJE:[.18,.44,.69]},LW={KOMP:.7,TRIN:.6,VANGE:.8,MAAL:.3,DAEK:.5,HUL:.4,GANGLINJE:.4,TEKST:.4};
   let o=[];const pages=[o];
   const col=l=>COL[l]||[0,0,0];
@@ -495,6 +510,7 @@ function render(){vis();const p=read();ls.set('trappe-cur',p);
   rows.push(['Trindybde inkl. udhæng',f0(r.g+(+p.nose||0))+' mm'],['Trappeformel 2s+g',f0(r.f)+' mm']);
   if(r.lige)rows.push(['Løbelængde inkl. udhæng',f0(r.L+(+p.nose||0))+' mm'],['Fri højde ved hulkant',isFinite(r.head)?f0(r.head)+' mm':'Hul over hele trappen']);
   else rows.push(['Fodaftryk (plan)',f0(r.fw)+' × '+f0(r.fh)+' mm'],['Ganglinje i alt',f0(r.L)+' mm']);
+  if(p.st==='ja')rows.push(['Stødtrin (højde × tykkelse)',f0(r.s-(+p.t||0))+' × '+f0(+p.rt||0)+' mm']);
   rows.push(['Længste vange ca.',f0(Math.ceil(r.vl/50)*50)+' mm']);
   $('tab').innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
   const ck=[];const c=(st,t)=>ck.push(`<li><i class="dot ${st}"></i><span>${t}</span></li>`);
