@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Trappeopmåling",
+        "description": "Gemmer trapper fra Trappeopmåling-appen i Home Assistant. Appen findes i sidemenuen under Trapper."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Trappeopmåling er allerede sat op."
+    }
+  }
+}

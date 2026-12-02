@@ -1,0 +1,21 @@
+# Trappeopmåling
+
+App til opmåling og tegning af trapper. Trapperne gemmes i Home Assistant.
+
+- Lige trapper, kvartsvingstrapper (med repos eller svingtrin) og U-trapper (2 løb + halvrepos, 3 løb + 2 kvartrepos, eller med svingtrin)
+- Regner antal stigninger, stigning, grund, trappeformel, hældning og fri højde ud
+- Tegner snit (udfoldet langs ganglinjen for svingede trapper) og plan med mål
+- **DXF** til AutoCAD (1 enhed = 1 mm, lag: TRIN, VANGE, DAEK, HUL, MAAL, TEKST, GANGLINJE)
+- **PDF**-tegneark i A4 liggende med snit, plan og titelfelt, klar til print
+- Data gemmes under `/config/trappe/trapper/` (én JSON-fil pr. trappe)
+
+## Installation
+
+1. HACS → ⋮ → **Brugerdefinerede repositories** → `https://github.com/amigoogfutte/Trappe`, type **Integration**
+2. Installér **Trappeopmåling**, og genstart Home Assistant
+3. **Indstillinger → Enheder og tjenester → Tilføj integration → Trappeopmåling**
+
+## Brug
+
+- **Computer:** Vælg **Trapper** i Home Assistants sidemenu.
+- **iPhone:** Åbn `https://<din-home-assistant>/trappe-start` i Safari, og vælg **Del → Føj til hjemmeskærm**.

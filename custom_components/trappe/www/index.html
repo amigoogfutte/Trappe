@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trappeopmåling</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8371e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: værkstedets tegnebord – præcist, roligt, ingen pynt
+   IDEA: et arkitekt-tegneark med titelfelt; trappen tegnes live mens man taster
+   PICTURE: snit og plan i stor hvid ramme med røde målsætninger
+   COLOUR and TYPE: sten #e7e4df, sort, tegl #c8371e, hvide paneler; Schibsted Grotesk
+   LAYOUT: mål-felter i venstre kolonne, tegning + resultater til højre; på telefon tegning øverst */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--pan:light-dark(#fff,#211e1b);--mut:light-dark(#6b655d,#a59d92);--line:light-dark(#d3cec6,#3a3530);--acc:#c8371e;--ok:light-dark(#2f6b3a,#7cc48a);--warn:light-dark(#9a5b00,#e6a84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;padding:18px max(4vw,16px) 6px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:0;color:var(--mut);font-size:14px}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;padding:12px max(4vw,16px) 40px;max-width:1500px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:16px}
+form{display:grid;gap:10px}
+fieldset{border:0;padding:0;margin:0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+legend{font-weight:700;font-size:14px;margin-bottom:6px;padding:0}
+label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+label.w{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;background:var(--pan);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:5px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.big{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;margin-bottom:10px}
+.big b{font-size:clamp(26px,3.4vw,38px);line-height:1.05}
+.big span{color:var(--mut);font-size:14px;display:block}
+.tabs{display:flex;gap:6px;margin:4px 0 8px}
+.tabs button{border-color:var(--line)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.fig{position:relative;height:clamp(300px,52vh,560px);border:1px solid var(--line);border-radius:4px;background:var(--pan)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg line,svg circle,svg path{fill:none;stroke:var(--ink);vector-effect:non-scaling-stroke;stroke-width:1.1}
+svg .MAAL{stroke:var(--acc);stroke-width:.8}svg text.MAAL{fill:var(--acc);stroke:none}
+svg .DAEK{stroke:var(--mut)}svg .HUL{stroke:var(--mut);stroke-dasharray:6 4}
+svg .GANGLINJE{stroke:#2f6fb0}svg .VANGE{stroke-width:1.6}
+svg text{fill:var(--ink);stroke:none;font-family:"Schibsted Grotesk",sans-serif}
+.res{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:6px 4px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ul.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+.chk li{display:flex;gap:8px;align-items:baseline}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ok);transform:translateY(1px)}
+.dot.w{background:var(--warn)}.dot.b{background:var(--acc)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+#msg{min-height:1.4em;font-size:14px;color:var(--acc);margin:6px 0 0}
+.saved{display:grid;gap:6px;margin-top:8px}
+.saved div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
+.saved small{color:var(--mut);display:block}
+.saved button{min-height:40px;padding:6px 10px;font-size:14px}
+h2{font-size:17px;margin:0 0 8px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.draw{order:-1}.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Trappeopmåling</h1><p>Tast målene ind – trappen regnes ud og tegnes som snit og plan. Hent som DXF til AutoCAD (1 enhed = 1 mm).</p></header>
+<div class="wrap">
+<section class="pan">
+<form id="f" autocomplete="off">
+<fieldset><legend>Sag</legend>
+<label class="w">Navn / sag<input id="navn" type="text"></label>
+</fieldset>
+<fieldset><legend>Trappetype</legend>
+<label class="w">Type
+<select id="type">
+<option value="lige">Lige trappe (1 løb)</option>
+<option value="kr">Kvartsving med repos (2 løb + 1 kvartrepos)</option>
+<option value="ks">Kvartsving uden repos (svingtrin)</option>
+<option value="uh">U-trappe: 2 løb + 1 halvrepos</option>
+<option value="u2">U-trappe: 3 løb + 2 kvartrepos</option>
+<option value="us">U-trappe uden repos (3 løb, svingtrin)</option>
+</select></label>
+<label class="w xT">Drejer mod
+<select id="drej"><option value="v">Venstre</option><option value="h">Højre</option></select></label>
+</fieldset>
+<fieldset><legend>Hovedmål (mm)</legend>
+<label>Etagehøjde<input id="H" type="number" inputmode="numeric"></label>
+<label>Trappebredde<input id="B" type="number" inputmode="numeric"></label>
+<label class="w xL">Beregn grund ud fra
+<select id="mode"><option value="L">Målt vandret længde</option><option value="F">Trappeformel (2s+g ≈ 625)</option></select></label>
+<label class="w" id="Lw">Vandret længde (forkant nederste trin → kant af overgulv)<input id="L" type="number" inputmode="numeric"></label>
+<label class="w xT">Grund (tom = trappeformel)<input id="g" type="number" inputmode="numeric" placeholder="auto"></label>
+<label class="w">Antal stigninger (tom = automatisk)<input id="n" type="number" inputmode="numeric" placeholder="auto"></label>
+<label class="xT">Trin i løb 1<input id="k1" type="number" inputmode="numeric" placeholder="auto"></label>
+<label class="x3">Trin i løb 2 (midt)<input id="k2" type="number" inputmode="numeric" placeholder="auto"></label>
+<label class="xU">Lysning mellem løb<input id="gap" type="number" inputmode="numeric"></label>
+</fieldset>
+<fieldset><legend>Dæk og trappehul (mm)</legend>
+<label>Dæktykkelse<input id="D" type="number" inputmode="numeric"></label>
+<label class="xL">Hullængde<input id="HL" type="number" inputmode="numeric"></label>
+</fieldset>
+<fieldset><legend>Trin og vanger (mm)</legend>
+<label>Trintykkelse<input id="t" type="number" inputmode="numeric"></label>
+<label>Udhæng (næse)<input id="nose" type="number" inputmode="numeric"></label>
+<label>Vangehøjde<input id="vh" type="number" inputmode="numeric"></label>
+<label>Vangetykkelse<input id="vt" type="number" inputmode="numeric"></label>
+</fieldset>
+</form>
+<div class="btns" style="margin-top:10px"><button class="p" id="bSave" type="button">Gem trappe</button><button id="bNew" type="button">Ny</button></div>
+<p class="note" id="sync">Gemte trapper ligger i denne browser.</p>
+<div class="saved" id="list"></div>
+</section>
+
+<section class="draw">
+<div class="pan">
+<div class="big" id="big"></div>
+<div class="tabs"><button type="button" id="tS" aria-pressed="true">Snit A-A</button><button type="button" id="tP" aria-pressed="false">Plan</button></div>
+<div class="fig" id="fig"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="btns" style="margin-top:10px">
+<button class="p" id="bDxf" type="button">Hent DXF til AutoCAD</button>
+<button id="bSvg" type="button">Hent tegning (SVG)</button>
+<button class="p" id="bPdf" type="button">Print / PDF</button>
+<button id="bCopy" type="button">Kopiér DXF-tekst</button>
+</div>
+<p id="msg" role="status"></p>
+<div class="res">
+<div><h2>Beregning</h2><table id="tab"></table></div>
+<div><h2>Kontrol</h2><ul class="chk" id="chk"></ul>
+<p class="note">Vejledende tommelfingerregler for boligtrapper. Tjek altid BR18 og evt. producentens krav før bestilling.</p></div>
+</div>
+</div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt'];
+const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40};
+const SEQ={lige:['R'],kr:['R','Q','R'],ks:['R','W','R'],uh:['R','H','R'],u2:['R','Q','R','Q','R'],us:['R','W','R','W','R']};
+const NAMES={lige:'Lige trappe',kr:'Kvartsving med repos',ks:'Kvartsving med svingtrin',uh:'U-trappe, 2 løb + halvrepos',u2:'U-trappe, 3 løb + 2 kvartrepos',us:'U-trappe med svingtrin'};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=v=>v.toLocaleString('da-DK',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=v=>Math.round(v).toString();
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let view='S',curId=null,db=null,uid=null,dl=null,recs=[],last=null;
+
+function read(){const p={};for(const k of F){const e=$(k);p[k]=(e.type==='number')?(e.value===''?'':+e.value):e.value}return p}
+function vis(){const ty=$('type').value,lige=ty==='lige';
+  for(const e of document.querySelectorAll('.xL'))e.style.display=lige?'':'none';
+  for(const e of document.querySelectorAll('.xT'))e.style.display=lige?'none':'';
+  for(const e of document.querySelectorAll('.x3'))e.style.display=SEQ[ty].length===5?'':'none';
+  for(const e of document.querySelectorAll('.xU'))e.style.display=ty[0]==='u'?'':'none';
+  $('Lw').style.display=lige&&$('mode').value==='L'?'':'none'}
+function fill(p){for(const k of F){$(k).value=p[k]??DEF[k]}vis()}
+
+const FIX={R:0,Q:1,W:3,H:1};
+function calc(p){
+  const H=Math.max(500,+p.H||0),B=Math.max(300,+p.B||0),ty=SEQ[p.type]?p.type:'lige',seq=SEQ[ty],lige=ty==='lige';
+  const fixed=seq.reduce((a,e)=>a+FIX[e],0),runs=seq.filter(e=>e==='R').length;
+  const pick=k=>{const s=H/k,g=lige&&p.mode==='L'?(+p.L||0)/(k-1):(+p.g||Math.min(320,Math.max(220,625-2*s)));
+    const R=k-1-fixed;return {n:k,s,g,sc:Math.abs(2*s+g-625)+(s>200?(s-200)*4:0)+(g<220?(220-g)*4:0)+(R<runs?1e4:0)+(lige&&p.mode==='L'?0:Math.abs(s-178)*.8)}};
+  let best;
+  if(+p.n>=2)best=pick(Math.round(+p.n));
+  else for(let k=Math.max(2,Math.ceil(H/230));k<=Math.ceil(H/140);k++){const c=pick(k);if(!best||c.sc<best.sc)best=c}
+  const {n,s,g}=best,m=n-1,R=m-fixed;
+  let ks=[];
+  if(runs===1)ks=[m];
+  else if(runs===2){const k1=p.k1!==''?Math.max(0,Math.min(R,Math.round(+p.k1))):Math.ceil(R/2);ks=[k1,R-k1]}
+  else{const k2=p.k2!==''?Math.max(0,Math.round(+p.k2)):(R>=7?2:0);const k1=p.k1!==''?Math.max(0,Math.round(+p.k1)):Math.ceil((R-k2)/2);ks=[k1,k2,R-k1-k2]}
+  const bad=ks.some(k=>k<0)||R<0;ks=ks.map(k=>Math.max(0,k));
+  const gap=Math.max(0,+p.gap||0),gw=Math.PI*B/12;
+  const els=[],tr=[];let ri=0;
+  for(const e of seq){if(e==='R'){const k=ks[ri++];els.push({t:'R',k});for(let i=0;i<k;i++)tr.push({kd:'R',len:g})}
+    else{els.push({t:e});if(e==='W')for(let i=0;i<3;i++)tr.push({kd:'W',len:gw});else tr.push({kd:e,len:e==='Q'?B:2*B+gap})}}
+  const xs=[0];for(const q of tr)xs.push(xs[xs.length-1]+q.len);
+  const Lw=xs[xs.length-1],T=tr.length;
+  const ang=Math.atan2(s,g)*180/Math.PI;
+  const xe=lige?Lw-(+p.HL||0):-Infinity;
+  const head=!lige?NaN:xe<=0?Infinity:(H-(+p.D||0))-(s+Math.min(xe,Lw)*s/g);
+  const vv=(+p.vh||0)/Math.cos(Math.atan2(s,g));
+  const vl=Math.hypot(g*Math.max(...ks)+(+p.nose||0)+120,(g*Math.max(...ks)+120)*s/g);
+  return {ty,lige,H,B,n,m:T,s,g,gw,gap,L:Lw,ang,f:2*s+g,xe,head,vv,vl,ks,els,tr,xs,bad,runs};
+}
+
+/* ---- geometri i mm, y op ---- */
+function geo(p,r){
+  const S=[],P=[];const TH=Math.max(70,Math.round((r.L+r.H)/55));
+  const L=(a,x1,y1,x2,y2,l,d)=>a.push({k:'L',x1,y1,x2,y2,l,d});
+  const T=(a,x,y,s,h,al,rot,l)=>a.push({k:'T',x,y,s,h:h||TH,al:al||'c',r:rot||0,l:l||'TEKST'});
+  const C=(a,x,y,rr,l)=>a.push({k:'C',x,y,r:rr,l});
+  const poly=(a,pts,l,cl,d)=>{for(let i=0;i<pts.length-(cl?0:1);i++){const q=pts[i],w=pts[(i+1)%pts.length];L(a,q[0],q[1],w[0],w[1],l,d)}};
+  const dim=(a,x1,y1,x2,y2,off,txt)=>{const k=60;
+    if(Math.abs(y1-y2)<1e-6){const y=y1+off,sg=Math.sign(off)||1;L(a,x1,y1+sg*40,x1,y+sg*k,'MAAL');L(a,x2,y2+sg*40,x2,y+sg*k,'MAAL');L(a,x1-k,y,x2+k,y,'MAAL');
+      for(const x of[x1,x2])L(a,x-k/2,y-k/2,x+k/2,y+k/2,'MAAL');T(a,(x1+x2)/2,y+35,txt,TH*.85,'c',0,'MAAL')}
+    else{const x=x1+off,sg=Math.sign(off)||1;L(a,x1+sg*40,y1,x+sg*k,y1,'MAAL');L(a,x2+sg*40,y2,x+sg*k,y2,'MAAL');L(a,x,y1-k,x,y2+k,'MAAL');
+      for(const y of[y1,y2])L(a,x-k/2,y-k/2,x+k/2,y+k/2,'MAAL');T(a,x-35,(y1+y2)/2,txt,TH*.85,'c',90,'MAAL')}};
+  const {H,s,g,B,xs,tr}=r,M=tr.length,xT=r.L,no=+p.nose||0,t=+p.t||0,D=+p.D||0,vt=+p.vt||0;
+
+  /* SNIT (udfoldet langs ganglinjen for svingede trapper) */
+  const xe=Math.max(-900,r.xe);
+  L(S,-900,0,xT+900,0,'DAEK');
+  if(r.lige&&xe>-900)poly(S,[[-900,H-D],[xe,H-D],[xe,H],[-900,H]],'DAEK',false);
+  poly(S,[[xT+900,H],[xT,H],[xT,H-D],[xT+900,H-D]],'DAEK',false);
+  for(let i=1;i<=M;i++){const q=tr[i-1],x0=xs[i-1]-no,x1=xs[i],y=i*s;poly(S,[[x0,y],[x1,y],[x1,y-t],[x0,y-t]],'TRIN',true);
+    if(q.kd==='Q'||q.kd==='H'){poly(S,[[xs[i-1],y-t],[x1,y-t],[x1,y-t-150],[xs[i-1],y-t-150]],'VANGE',true);T(S,(xs[i-1]+x1)/2,y+TH*.4,'Repos ('+i+')',TH*.7,'c',0,'TEKST')}
+    else T(S,xs[i-1]+q.len/2,y+TH*.4,String(i),TH*.7,'c',0,'TEKST')}
+  /* vanger pr. løb */
+  for(let a=1;a<=M;){if(tr[a-1].kd==='Q'||tr[a-1].kd==='H'){a++;continue}
+    let b=a;while(b<M&&tr[b].kd!=='Q'&&tr[b].kd!=='H')b++;
+    const x0=xs[a-1],x1=xs[b],sl=((b+1-a)*s)/(x1-x0),vv=(+p.vh||0)/Math.cos(Math.atan(sl));
+    const yt=x=>a*s+50+(x-x0)*sl,yb=x=>yt(x)-vv,xf=x0-no-20;
+    const base=a===1?0:(a-1)*s-t-150,cap=b===M?H:(b+1)*s-t-150;/* øverst: vangen flugter med overgulvet */
+    const pts=[];let xb=x0+(base-(a*s+50-vv))/sl;
+    if(xb>xf)pts.push([xf,base],[xb,base]);else pts.push([xf,yb(xf)]);
+    pts.push([x1,yb(x1)]);
+    if(yt(x1)>cap){const xc=Math.max(xf,x0+(cap-a*s-50)/sl);pts.push([x1,cap],[xc,cap])}else pts.push([x1,yt(x1)]);
+    pts.push([xf,yt(xf)]);poly(S,pts,'VANGE',true);a=b+1}
+  dim(S,xT,0,xT,H,700,'Etagehøjde '+f0(H));
+  dim(S,-no,0,xT,0,-350,(r.lige?'Løbelængde ':'Ganglinje udfoldet ')+f0(xT+no));
+  dim(S,-no-20,0,-no-20,s,-320,'s '+f1(s));
+  const gi=tr.findIndex((q,i)=>q.kd==='R'&&tr[i+1]&&tr[i+1].kd==='R');
+  if(gi>=0)dim(S,xs[gi+1],(gi+2)*s,xs[gi+2],(gi+2)*s,-260,'g '+f1(g));
+  if(r.lige){if(r.xe>0&&r.xe<xT){dim(S,r.xe,H,xT,H,300,'Trappehul '+f0(+p.HL));
+      const yn=s+r.xe*s/g;L(S,r.xe,yn,r.xe,H-D,'MAAL',true);T(S,r.xe+50,(yn+H-D)/2,'Fri højde '+f0(r.head),TH*.85,'l',0,'MAAL')}
+    else if(+p.HL>0)dim(S,Math.max(-900,r.xe),H,xT,H,300,'Trappehul '+f0(+p.HL))}
+  T(S,xT+250,H-D/2-TH/2,'Dæk '+f0(D),TH*.8,'l',0,'TEKST');
+  T(S,-900,-900,(r.lige?'SNIT A-A':'UDFOLDET SNIT LANGS GANGLINJEN')+'  ·  '+r.n+' stigninger à '+f1(s)+'  ·  '+M+' trin à '+f1(g)+'  ·  '+f1(r.ang)+'°',TH*1.1,'l',0,'TEKST');
+
+  /* PLAN – bygges som venstredrejende, spejles ved højre */
+  const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
+  let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
+  const Ln=(u,v,l,dd)=>{L(P,u[0],u[1],v[0],v[1],l||'TRIN',dd);if(!l||l==='TRIN')out.push(u,v)};
+  const Tx=(u,txt,h,l)=>T(P,u[0],u[1]-(h||TH*.7)/3,txt,h||TH*.7,'c',0,l||'TEKST');
+  wl.push(ad(Pt,mu(lf,B/2)));
+  for(const e of r.els){
+    if(e.t==='R'){const k=e.k;if(k===0)continue;const E=ad(Pt,mu(d,k*g));
+      Ln(Pt,E);Ln(ad(Pt,mu(lf,B)),ad(E,mu(lf,B)));
+      Ln(ad(Pt,mu(lf,vt)),ad(E,mu(lf,vt)),'VANGE');Ln(ad(Pt,mu(lf,B-vt)),ad(E,mu(lf,B-vt)),'VANGE');
+      for(let i=0;i<=k;i++){const a=ad(Pt,mu(d,i*g));Ln(a,ad(a,mu(lf,B)))}
+      for(let i=0;i<k;i++)Tx(ad(Pt,ad(mu(d,(i+.5)*g),mu(lf,B*.25))),String(no_++));
+      Pt=E;wl.push(ad(Pt,mu(lf,B/2)))}
+    else if(e.t==='Q'||e.t==='W'){const I=ad(Pt,mu(lf,B)),O=ad(Pt,mu(d,B)),Pn=ad(O,mu(lf,B));
+      Ln(Pt,I);Ln(Pt,O);Ln(O,Pn);Ln(I,Pn);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,B/2)));
+      if(e.t==='Q'){Tx(ctr,'Repos ('+no_+')');no_++}
+      else{const u0=mu(lf,-1);for(const deg of[30,60]){const a=deg*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),len=B/Math.max(c,sn);Ln(I,ad(I,mu(ad(mu(u0,c),mu(d,sn)),len)))}
+        for(const deg of[15,45,75]){const a=deg*Math.PI/180;Tx(ad(I,mu(ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),B*.68)),String(no_++))}}
+      wl.push(ctr);Pt=Pn;const nd=lf;lf=mu(d,-1);d=nd;wl.push(ad(Pt,mu(lf,B/2)))}
+    else if(e.t==='H'){const W=2*B+r.gap,a=ad(Pt,mu(d,B)),b=ad(a,mu(lf,W)),c=ad(Pt,mu(lf,W));
+      Ln(Pt,a);Ln(a,b);Ln(b,c);Ln(c,Pt);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,W/2)));Tx(ctr,'Halvrepos ('+no_+')');no_++;
+      wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
+      Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
+  Ln(Pt,ad(Pt,mu(lf,B)),'DAEK');Tx(ad(ad(Pt,mu(lf,B/2)),mu(d,TH*1.2)),'Overgulv',TH*.7);
+  /* ganglinje */
+  const w=wl.filter((q,i)=>i===0||Math.hypot(q[0]-wl[i-1][0],q[1]-wl[i-1][1])>1);
+  const w0=ad(w[0],[g/2,0]);C(P,w0[0],w0[1],45,'GANGLINJE');T(P,w0[0]+80,w0[1]+50,'OP',TH*.8,'l',0,'GANGLINJE');
+  const wp=[w0,...w.slice(1)],z=wp[wp.length-1],y_=wp[wp.length-2],dz=[(z[0]-y_[0]),(z[1]-y_[1])],dl_=Math.hypot(...dz)||1,un=mu(dz,1/dl_),zz=ad(z,mu(un,-40));
+  wp[wp.length-1]=zz;for(let i=0;i<wp.length-1;i++)L(P,wp[i][0]+(i===0?45:0),wp[i][1],wp[i+1][0],wp[i+1][1],'GANGLINJE');
+  const nr=rot(un);L(P,zz[0],zz[1],...ad(zz,ad(mu(un,-120),mu(nr,60))),'GANGLINJE');L(P,zz[0],zz[1],...ad(zz,ad(mu(un,-120),mu(nr,-60))),'GANGLINJE');
+  if(r.lige&&+p.HL>0)poly(P,[[Math.max(0,r.xe),-60],[xT,-60],[xT,B+60],[Math.max(0,r.xe),B+60]],'HUL',true,true);
+  /* spejl ved højredrej */
+  if(!r.lige&&p.drej==='h')for(const e of P){if(e.k==='L'){e.y1=-e.y1;e.y2=-e.y2}else e.y=-e.y}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of P)if(e.k==='L'&&e.l==='TRIN'){x0=Math.min(x0,e.x1,e.x2);x1=Math.max(x1,e.x1,e.x2);y0=Math.min(y0,e.y1,e.y2);y1=Math.max(y1,e.y1,e.y2)}
+  r.fw=x1-x0;r.fh=y1-y0;
+  const hr=!r.lige&&p.drej==='h',k1=r.lige?0:r.ks[0];
+  dim(P,x0,y0,x1,y0,(k1>0&&!hr)?-350-TH*2.4:-350,(r.lige?'Længde ':'Ydermål ')+f0(x1-x0));
+  dim(P,x0,y0,x0,y1,-300,(r.lige?'Bredde ':'Ydermål ')+f0(y1-y0));
+  if(k1>0)dim(P,0,0,k1*g,0,hr?300:-350,'Løb 1: '+k1+' × '+f1(g));
+  T(P,x0,y0-950-TH*2.4,'PLAN  ·  '+NAMES[r.ty]+(r.lige?'':' ('+(p.drej==='h'?'højre':'venstre')+')')+'  ·  bredde '+f0(B),TH*1.1,'l',0,'TEKST');
+  return {S,P,TH};
+}
+
+/* ---- SVG ---- */
+function bounds(a){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ad=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+  for(const e of a){if(e.k==='L'){ad(e.x1,e.y1);ad(e.x2,e.y2)}else if(e.k==='C'){ad(e.x-e.r,e.y-e.r);ad(e.x+e.r,e.y+e.r)}else{const w=e.s.length*e.h*.55;if(e.r)ad(e.x-e.h,e.y-w/2),ad(e.x,e.y+w/2);else ad(e.al==='c'?e.x-w/2:e.x,e.y),ad(e.al==='c'?e.x+w/2:e.x+w,e.y+e.h)}}return[x0,y0,x1,y1]}
+function svgStr(a,full){const [x0,y0,x1,y1]=bounds(a),pd=250;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0-pd} ${-y1-pd} ${x1-x0+2*pd} ${y1-y0+2*pd}" preserveAspectRatio="xMidYMid meet">`;
+  if(full)o+=`<style>line,circle{fill:none;stroke:#111;stroke-width:6}.MAAL{stroke:#c8371e;stroke-width:4}text{font-family:Arial,sans-serif;fill:#111}text.MAAL{fill:#c8371e}.HUL{stroke-dasharray:60 40;stroke:#777}.DAEK{stroke:#777}.GANGLINJE{stroke:#2f6fb0}</style><rect x="${x0-pd}" y="${-y1-pd}" width="${x1-x0+2*pd}" height="${y1-y0+2*pd}" fill="#fff"/>`;
+  for(const e of a){if(e.k==='L')o+=`<line class="${e.l}${e.d?' HUL':''}" x1="${e.x1.toFixed(1)}" y1="${(-e.y1).toFixed(1)}" x2="${e.x2.toFixed(1)}" y2="${(-e.y2).toFixed(1)}"/>`;
+    else if(e.k==='C')o+=`<circle class="${e.l}" cx="${e.x}" cy="${-e.y}" r="${e.r}"/>`;
+    else o+=`<text class="${e.l}" x="${e.x.toFixed(1)}" y="${(-e.y).toFixed(1)}" font-size="${e.h.toFixed(0)}" text-anchor="${e.al==='c'?'middle':'start'}"${e.r?` transform="rotate(${-e.r} ${e.x.toFixed(1)} ${(-e.y).toFixed(1)})"`:''}>${esc(e.s)}</text>`}
+  return o+'</svg>'}
+
+/* ---- DXF (R12, ASCII) ---- */
+const LAY=[['TRIN',7,0],['VANGE',3,0],['DAEK',8,0],['HUL',8,1],['MAAL',1,0],['TEKST',7,0],['GANGLINJE',5,0]];
+const dx=s=>s.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
+function dxf(g,r){const o=[],w=(c,v)=>o.push(String(c),String(v)),n=v=>(+v).toFixed(3);
+  const off=r.H+1800,ents=[...g.S,...g.P.map(e=>e.k==='L'?{...e,y1:e.y1+off,y2:e.y2+off}:{...e,y:e.y+off})];
+  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$DWGCODEPAGE');w(3,'ANSI_1252');w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LTYPE');w(70,2);
+  w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,'0.0');
+  w(0,'LTYPE');w(2,'DASHED');w(70,0);w(3,'__ __ __');w(72,65);w(73,2);w(40,'75.0');w(49,'50.0');w(49,'-25.0');w(0,'ENDTAB');
+  w(0,'TABLE');w(2,'LAYER');w(70,LAY.length);for(const [nm,c,d] of LAY){w(0,'LAYER');w(2,nm);w(70,0);w(62,c);w(6,d?'DASHED':'CONTINUOUS')}w(0,'ENDTAB');w(0,'ENDSEC');
+  w(0,'SECTION');w(2,'ENTITIES');
+  for(const e of ents){if(e.k==='L'){w(0,'LINE');w(8,e.d?'HUL':e.l);if(e.d)w(6,'DASHED');w(10,n(e.x1));w(20,n(e.y1));w(30,'0.0');w(11,n(e.x2));w(21,n(e.y2));w(31,'0.0')}
+    else if(e.k==='C'){w(0,'CIRCLE');w(8,e.l);w(10,n(e.x));w(20,n(e.y));w(30,'0.0');w(40,n(e.r))}
+    else{w(0,'TEXT');w(8,e.l);w(10,n(e.x));w(20,n(e.y));w(30,'0.0');w(40,n(e.h));w(1,dx(e.s));if(e.r)w(50,n(e.r));if(e.al==='c'){w(72,1);w(11,n(e.x));w(21,n(e.y));w(31,'0.0')}}}
+  w(0,'ENDSEC');w(0,'EOF');return o.join('\r\n')+'\r\n'}
+
+/* ---- PDF-tegneark (A4 liggende, vektor) ---- */
+function pdfBytes(g,r,p){
+  const W=842,Hp=595,M=24,o=[],n2=v=>(+v).toFixed(2);
+  const enc=s=>String(s).replace(/–/g,'\x96').replace(/→/g,'->').replace(/[^\x00-\xff\x96]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
+  const COL={MAAL:[.78,.22,.12],DAEK:[.45,.45,.45],HUL:[.45,.45,.45],GANGLINJE:[.18,.44,.69]},LW={TRIN:.6,VANGE:.8,MAAL:.3,DAEK:.5,HUL:.4,GANGLINJE:.4,TEKST:.4};
+  const col=l=>COL[l]||[0,0,0];
+  const txt=(x,y,s,h,al,rot,c)=>{const a=(rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),w=al==='c'?String(s).length*h*.5:0;const [cr,cg,cb]=c||[0,0,0];
+    o.push(`${cr} ${cg} ${cb} rg BT /F1 ${n2(h)} Tf ${n2(cs)} ${n2(sn)} ${n2(-sn)} ${n2(cs)} ${n2(x-cs*w/2)} ${n2(y-sn*w/2)} Tm (${enc(s)}) Tj ET`)};
+  const rect=(x,y,w,h,lw)=>o.push(`0 0 0 RG ${lw||.6} w [] 0 d ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re S`);
+  const place=(ents,bx,by,bw,bh,lab)=>{const [x0,y0,x1,y1]=bounds(ents),pd=120,dw=x1-x0+2*pd,dh=y1-y0+2*pd;
+    const kmax=Math.min(bw/dw,(bh-16)/dh);let den=[5,10,15,20,25,30,40,50,75,100,150,200,250,500].find(d=>2.8346/d<=kmax)||1000;const k=2.8346/den;
+    const ox=bx+(bw-dw*k)/2-(x0-pd)*k,oy=by+(bh-16-dh*k)/2-(y0-pd)*k,X=x=>ox+x*k,Y=y=>oy+y*k;
+    txt(bx+4,by+bh-12,lab+'   1:'+den,9,'l',0);
+    for(const e of ents){const l=e.d?'HUL':e.l,[cr,cg,cb]=col(l);
+      if(e.k==='L')o.push(`${cr} ${cg} ${cb} RG ${LW[l]||.5} w ${e.d?'[3 2] 0':'[] 0'} d ${n2(X(e.x1))} ${n2(Y(e.y1))} m ${n2(X(e.x2))} ${n2(Y(e.y2))} l S`);
+      else if(e.k==='C'){const R=e.r*k,c=.5523*R,x=X(e.x),y=Y(e.y);o.push(`${cr} ${cg} ${cb} RG .4 w [] 0 d ${n2(x+R)} ${n2(y)} m ${n2(x+R)} ${n2(y+c)} ${n2(x+c)} ${n2(y+R)} ${n2(x)} ${n2(y+R)} c ${n2(x-c)} ${n2(y+R)} ${n2(x-R)} ${n2(y+c)} ${n2(x-R)} ${n2(y)} c ${n2(x-R)} ${n2(y-c)} ${n2(x-c)} ${n2(y-R)} ${n2(x)} ${n2(y-R)} c ${n2(x+c)} ${n2(y-R)} ${n2(x+R)} ${n2(y-c)} ${n2(x+R)} ${n2(y)} c S`)}
+      else if(!/^(SNIT|UDFOLDET|PLAN)/.test(e.s))txt(X(e.x),Y(e.y),e.s,Math.max(4,e.h*k),e.al,e.r,col(e.l))}};
+  rect(M,M,W-2*M,Hp-2*M,1);
+  const tb=118,top=M+tb,ah=Hp-M-top,half=(W-2*M)/2;
+  o.push(`0 0 0 RG .6 w [] 0 d ${M} ${top} m ${W-M} ${top} l S ${M+half} ${top} m ${M+half} ${Hp-M} l S`);
+  place(g.S,M+6,top+4,half-12,ah-8,r.lige?'SNIT A-A':'UDFOLDET SNIT LANGS GANGLINJEN');
+  place(g.P,M+half+6,top+4,half-12,ah-8,'PLAN');
+  /* titelfelt */
+  const c1=M+8,c2=M+300,c3=M+540,yT=top-18;
+  o.push(`0 0 0 RG .6 w ${c2-8} ${M} m ${c2-8} ${top} l S ${c3-8} ${M} m ${c3-8} ${top} l S`);
+  txt(c1,yT-4,p.navn||'Uden navn',15,'l',0);
+  txt(c1,yT-24,NAMES[r.ty]+(r.lige?'':' – drejer mod '+(p.drej==='h'?'højre':'venstre')),10,'l',0);
+  const d=new Date();txt(c1,yT-40,'Dato: '+d.toLocaleDateString('da-DK'),9,'l',0);
+  txt(c1,M+10,'Alle mål i mm. Kontrollér mål på stedet før bestilling.',7.5,'l',0,[.4,.4,.4]);
+  const opb=r.els.map(e=>e.t==='R'?String(e.k):e.t==='Q'?'repos':e.t==='H'?'halvrepos':'3 svingtrin').join(' + ');
+  const L1=[['Etagehøjde',f0(r.H)],['Stigninger',r.n+' × '+f1(r.s)],['Trin',r.m+' × grund '+f1(r.g)],['Trappeformel 2s+g',f0(r.f)],['Hældning',f1(r.ang)+'°']];
+  const L2=[['Bredde',f0(r.B)],['Opbygning',r.lige?'1 løb':opb],['Ydermål plan',f0(r.fw)+' × '+f0(r.fh)],r.lige?['Fri højde',isFinite(r.head)?f0(r.head):'hul over hele trappen']:['Fri højde','kontrolleres på stedet'],['Dæk / trin',f0(+p.D||0)+' / '+f0(+p.t||0)]];
+  L1.forEach((q,i)=>{txt(c2,yT-2-i*15,q[0],8.5,'l',0,[.4,.4,.4]);txt(c2+110,yT-2-i*15,q[1],9.5,'l',0)});
+  L2.forEach((q,i)=>{txt(c3,yT-2-i*15,q[0],8.5,'l',0,[.4,.4,.4]);txt(c3+80,yT-2-i*15,q[1],9.5,'l',0)});
+  const content=o.join('\n'),objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${Hp}] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',`<< /Length ${content.length} >>\nstream\n${content}\nendstream`];
+  let s='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];objs.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
+  const xr=s.length;s+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+
+/* ---- zip (uden komprimering) ---- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return t})();
+function zip(name,str){const d=new TextEncoder().encode(str),nm=new TextEncoder().encode(name);let c=0xFFFFFFFF;for(const b of d)c=CRC[(c^b)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+  const buf=new ArrayBuffer(30+nm.length+d.length+46+nm.length+22),v=new DataView(buf),u=new Uint8Array(buf);let p=0;
+  const h=(sig,cd)=>{v.setUint32(p,sig,true);p+=4;if(cd){v.setUint16(p,20,true);p+=2}v.setUint16(p,20,true);v.setUint16(p+2,0x0800,true);v.setUint16(p+4,0,true);v.setUint16(p+6,0,true);v.setUint16(p+8,0x21,true);v.setUint32(p+10,c,true);v.setUint32(p+14,d.length,true);v.setUint32(p+18,d.length,true);v.setUint16(p+22,nm.length,true);v.setUint16(p+24,0,true);p+=26};
+  h(0x04034b50,false);u.set(nm,p);p+=nm.length;u.set(d,p);p+=d.length;const cd=p;
+  h(0x02014b50,true);v.setUint16(p,0,true);v.setUint16(p+2,0,true);v.setUint16(p+4,0,true);v.setUint32(p+6,0,true);v.setUint32(p+10,0,true);p+=14;u.set(nm,p);p+=nm.length;
+  const cl=p-cd;v.setUint32(p,0x06054b50,true);v.setUint16(p+4,0,true);v.setUint16(p+6,0,true);v.setUint16(p+8,1,true);v.setUint16(p+10,1,true);v.setUint32(p+12,cl,true);v.setUint32(p+16,cd,true);v.setUint16(p+20,0,true);return buf}
+
+/* ---- visning ---- */
+function draw(){if(!last)return;$('svg').outerHTML=svgStr(view==='S'?last.g.S:last.g.P).replace('<svg ','<svg id="svg" ')}
+function render(){vis();const p=read();ls.set('trappe-cur',p);
+  const r=calc(p),g=geo(p,r);last={p,r,g};
+  $('tS').textContent=r.lige?'Snit A-A':'Udfoldet snit';
+  $('big').innerHTML=`<div><b>${r.n} × ${f1(r.s)}</b><span>stigninger × stigning (mm)</span></div><div><b>${r.m} × ${f1(r.g)}</b><span>trin × grund (mm)</span></div><div><b>${f1(r.ang)}°</b><span>hældning</span></div>`;
+  const opb=r.els.map(e=>e.t==='R'?String(e.k):e.t==='Q'?'repos':e.t==='H'?'halvrepos':'3 svingtrin').join(' + ');
+  const rows=[['Trappetype',NAMES[r.ty]],['Antal stigninger',r.n],['Stigning (s)',f1(r.s)+' mm'],['Antal trin (inkl. repos)',r.m]];
+  if(!r.lige)rows.push(['Opbygning',opb]);
+  rows.push(['Grund (g)',f1(r.g)+' mm']);
+  if(r.els.some(e=>e.t==='W'))rows.push(['Svingtrin, grund på ganglinje',f1(r.gw)+' mm']);
+  if(r.els.some(e=>e.t==='Q'))rows.push(['Kvartrepos',f0(r.B)+' × '+f0(r.B)+' mm']);
+  if(r.els.some(e=>e.t==='H'))rows.push(['Halvrepos',f0(2*r.B+r.gap)+' × '+f0(r.B)+' mm']);
+  rows.push(['Trindybde inkl. udhæng',f0(r.g+(+p.nose||0))+' mm'],['Trappeformel 2s+g',f0(r.f)+' mm']);
+  if(r.lige)rows.push(['Løbelængde inkl. udhæng',f0(r.L+(+p.nose||0))+' mm'],['Fri højde ved hulkant',isFinite(r.head)?f0(r.head)+' mm':'Hul over hele trappen']);
+  else rows.push(['Fodaftryk (plan)',f0(r.fw)+' × '+f0(r.fh)+' mm'],['Ganglinje i alt',f0(r.L)+' mm']);
+  rows.push(['Længste vange ca.',f0(Math.ceil(r.vl/50)*50)+' mm']);
+  $('tab').innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
+  const ck=[];const c=(st,t)=>ck.push(`<li><i class="dot ${st}"></i><span>${t}</span></li>`);
+  if(r.bad)c('b','For få trin til denne trappetype – ret "Trin i løb" eller antal stigninger');
+  r.f>=610&&r.f<=630?c('','Trappeformel '+f0(r.f)+' mm – god (610–630)'):r.f>=595&&r.f<=645?c('w','Trappeformel '+f0(r.f)+' mm – acceptabel, ideelt 610–630'):c('b','Trappeformel '+f0(r.f)+' mm – uden for 595–645, ubekvem at gå på');
+  r.s<=185?c('','Stigning '+f1(r.s)+' mm – behagelig'):r.s<=200?c('w','Stigning '+f1(r.s)+' mm – lidt stejl'):c('b','Stigning '+f1(r.s)+' mm – for høj, over 200 mm');
+  r.g>=250?c('','Grund '+f1(r.g)+' mm – god'):r.g>=220?c('w','Grund '+f1(r.g)+' mm – kort, men brugbar'):c('b','Grund '+f1(r.g)+' mm – under 220 mm');
+  if(r.els.some(e=>e.t==='W')){r.gw>=220?c('w','Svingtrin '+f1(r.gw)+' mm på ganglinjen – trinene samles i inderhjørnet; overvej forskudte (balancerede) svingtrin'):c('b','Svingtrin kun '+f1(r.gw)+' mm på ganglinjen – gør trappen bredere')}
+  r.ang<=38?c('','Hældning '+f1(r.ang)+'°'):r.ang<=42?c('w','Hældning '+f1(r.ang)+'° – stejl'):c('b','Hældning '+f1(r.ang)+'° – meget stejl');
+  if(r.lige)!isFinite(r.head)||r.head>=2000?c('','Fri højde '+(isFinite(r.head)?f0(r.head)+' mm':'ok – hul over hele trappen')):c('b','Fri højde '+f0(r.head)+' mm – under 2000 mm, forlæng trappehullet');
+  else c('w','Fri højde (min. 2000 mm) skal kontrolleres på stedet ved hulkanten');
+  (+p.B||0)>=800?c('','Bredde '+f0(+p.B)+' mm'):c('w','Bredde '+f0(+p.B||0)+' mm – smal (under 800 mm)');
+  $('chk').innerHTML=ck.join('');draw()}
+
+/* ---- filer ---- */
+const fname=()=>('trappe-'+(read().navn||'uden-navn')).replace(/[^\wæøåÆØÅ-]+/g,'-').replace(/-+/g,'-').slice(0,60);
+const say=t=>{$('msg').textContent=t};
+async function save(name,data){
+  if(dl){try{await dl.save({filename:name,data});say('Gemt: '+name)}catch(e){say(e&&e.code==='declined'?'Annulleret.':e&&e.code==='host_unavailable'?'Appen kan ikke gemme filer her – åbn siden i en browser eller på PC.':'Kunne ikke gemme ('+(e&&e.code||'fejl')+'). Brug "Kopiér DXF-tekst".')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();say('Hentet: '+name)}catch(e){say('Kunne ikke hente filen her. Brug "Kopiér DXF-tekst".')}}
+$('bDxf').onclick=()=>{const t=dxf(last.g,last.r),n=fname();if(dl)save(n+'.zip',zip(n+'.dxf',t));else save(n+'.dxf',t)};
+$('bPdf').onclick=()=>save(fname()+'.pdf',pdfBytes(last.g,last.r,last.p));
+$('bSvg').onclick=()=>save(fname()+(view==='S'?'-snit':'-plan')+'.svg',svgStr(view==='S'?last.g.S:last.g.P,true));
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dxf(last.g,last.r));say('DXF kopieret – sæt ind i Notesblok og gem som .dxf')}catch(e){say('Kopiering blev afvist af browseren.')}};
+$('tS').onclick=()=>{view='S';$('tS').setAttribute('aria-pressed','true');$('tP').setAttribute('aria-pressed','false');draw()};
+$('tP').onclick=()=>{view='P';$('tP').setAttribute('aria-pressed','true');$('tS').setAttribute('aria-pressed','false');draw()};
+$('f').addEventListener('input',render);$('f').addEventListener('change',render);$('f').addEventListener('submit',e=>e.preventDefault());
+
+/* ---- gemte trapper ---- */
+function list(){$('list').innerHTML=recs.length?recs.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).map(x=>`<div><span>${esc(x.name||'Uden navn')}<small>${esc(new Date(+x.updated||0).toLocaleString('da-DK',{dateStyle:'short',timeStyle:'short'}))}</small></span><span class="btns"><button type="button" data-o="${esc(x.id)}">Åbn</button><button type="button" data-d="${esc(x.id)}">Slet</button></span></div>`).join(''):'<p class="note">Ingen gemte trapper endnu.</p>'}
+/* ---- Home Assistant: login og gem ---- */
+const HA=location.pathname.startsWith('/trappe-app/'),APP_BASE=location.origin+'/trappe-app/',CLIENT_ID=APP_BASE,REDIRECT_URI=APP_BASE+'index.html';
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const authGet=()=>{try{return JSON.parse(localStorage.getItem('trp_auth')||'null')}catch(e){return null}};
+const authSet=a=>{try{a?localStorage.setItem('trp_auth',JSON.stringify(a)):localStorage.removeItem('trp_auth')}catch(e){}};
+async function tokenRequest(params){const r=await fetch('/auth/token',{method:'POST',body:new URLSearchParams(params)});
+  if(!r.ok){const e=new Error('auth '+r.status);e.status=r.status;throw e}const j=await r.json();
+  return {access_token:j.access_token,refresh_token:j.refresh_token||params.refresh_token,expires:Date.now()+(j.expires_in||1800)*1000,clientId:params.client_id}}
+async function parentToken(){try{if(!inFrame)return null;const ha=window.parent.document.querySelector('home-assistant'),a=ha&&ha.hass&&ha.hass.auth;if(!a)return null;if(a.expired)await a.refreshAccessToken();return a.accessToken||null}catch(e){return null}}
+async function getToken(force){const pt=await parentToken();if(pt)return pt;let a=authGet();
+  if(!a){try{const h=JSON.parse(localStorage.getItem('hassTokens')||'null');if(h&&h.refresh_token&&h.clientId)a={access_token:h.access_token,refresh_token:h.refresh_token,expires:h.expires||0,clientId:h.clientId,borrowed:true}}catch(e){}}
+  if(!a)return null;if(!force&&a.access_token&&a.expires>Date.now()+30000)return a.access_token;
+  try{const n=await tokenRequest({grant_type:'refresh_token',refresh_token:a.refresh_token,client_id:a.clientId});if(!a.borrowed)authSet(n);return n.access_token}
+  catch(e){if(e.status===400||e.status===403){if(!a.borrowed)authSet(null);return null}throw e}}
+function startLogin(){const st=Math.random().toString(36).slice(2);try{localStorage.setItem('trp_state',st)}catch(e){}
+  location.href='/auth/authorize?response_type=code&client_id='+encodeURIComponent(CLIENT_ID)+'&redirect_uri='+encodeURIComponent(REDIRECT_URI)+'&state='+encodeURIComponent(st)}
+async function handleLoginReturn(){const q=new URLSearchParams(location.search),code=q.get('code');if(!code)return;history.replaceState(null,'',location.pathname);
+  let ex=null;try{ex=localStorage.getItem('trp_state');localStorage.removeItem('trp_state')}catch(e){}
+  if(ex&&q.get('state')!==ex){say('Login mislykkedes – prøv igen');return}
+  try{authSet(await tokenRequest({grant_type:'authorization_code',code,client_id:CLIENT_ID}));say('Logget ind')}catch(e){say('Login mislykkedes – prøv igen')}}
+async function api(path,opts={},retried){const t=await getToken(retried);if(!t){const e=new Error('login');e.login=true;throw e}
+  const r=await fetch('/api/trappe/'+path,{...opts,headers:{...(opts.headers||{}),'Content-Type':'application/json',Authorization:'Bearer '+t}});
+  if(r.status===401&&!retried)return api(path,opts,true);
+  if(r.status===401){authSet(null);const e=new Error('login');e.login=true;throw e}
+  if(!r.ok)throw new Error('http '+r.status);return r}
+async function haLoad(){try{recs=await (await api('trapper')).json();ls.set('trapper',recs);$('sync').textContent='Gemte trapper ligger i Home Assistant.';list()}
+  catch(e){if(e.login){$('sync').innerHTML='Ikke logget ind i Home Assistant. <button type="button" id="bLogin">Log ind</button>';$('bLogin').onclick=startLogin}
+    else $('sync').textContent='Ingen forbindelse til Home Assistant – viser de senest hentede.'}}
+const coll=()=>db.doc('data/users/'+uid+'/app').collection('trapper');
+$('list').onclick=async e=>{const o=e.target.dataset.o,d=e.target.dataset.d;
+  if(o){const x=recs.find(r=>r.id===o);if(x){curId=x.id;fill({...DEF,...x.inputs});render();say('Åbnet: '+(x.name||''))}}
+  if(d){if(e.target.textContent!=='Sikker?'){e.target.textContent='Sikker?';return}
+    if(HA){try{await api('trapper/'+d,{method:'DELETE'});await haLoad()}catch(err){say('Kunne ikke slette.')}}
+    else if(db){try{await coll().doc(d).delete()}catch(err){say('Kunne ikke slette.')}}else{recs=recs.filter(r=>r.id!==d);ls.set('trapper',recs);list()}if(curId===d)curId=null}};
+$('bSave').onclick=async()=>{const p=read(),id=curId||('t'+Date.now()),rec={name:p.navn||'Uden navn',inputs:p,updated:Date.now()};curId=id;
+  if(HA){try{await api('trapper/'+id,{method:'PUT',body:JSON.stringify({id,...rec})});say('Gemt i Home Assistant');await haLoad()}catch(e){say(e.login?'Log ind for at gemme i Home Assistant.':'Kunne ikke gemme i Home Assistant.')}}
+  else if(db){try{await coll().doc(id).set(rec);say('Gemt – kan åbnes på både telefon og PC')}catch(e){say('Kunne ikke gemme online.')}}
+  else{recs=recs.filter(r=>r.id!==id).concat([{id,...rec}]);ls.set('trapper',recs);list();say('Gemt i denne browser')}};
+$('bNew').onclick=()=>{curId=null;fill({...DEF,navn:''});render();$('navn').focus()};
+
+recs=ls.get('trapper')||[];fill({...DEF,...(ls.get('trappe-cur')||{})});render();list();
+if(HA){handleLoginReturn().then(haLoad);setInterval(haLoad,60000);addEventListener('focus',haLoad);
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+else if(window.claude&&claude.use){Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')]).then(async([d,u,w])=>{dl=w;
+  if(d&&u){uid=await u.id();if(uid){db=d;const tm=setTimeout(()=>{$('sync').textContent='Kan ikke nå de gemte trapper lige nu.'},10000);
+    coll().onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(tm);recs=s.docs.map(x=>({id:x.id,...x.data()}));$('sync').textContent='Gemte trapper følger med på telefon og PC.';list()},()=>{clearTimeout(tm);$('sync').textContent='Gemte trapper kunne ikke hentes.'})}}}).catch(()=>{})}
+}
+</script>
+</body>
+</html>

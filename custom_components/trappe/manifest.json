@@ -1,0 +1,14 @@
+{
+  "domain": "trappe",
+  "name": "Trappeopmåling",
+  "codeowners": ["@amigoogfutte"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/amigoogfutte/Trappe",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/amigoogfutte/Trappe/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
