@@ -123,7 +123,8 @@ svg .KOMP{stroke-width:1.5}svg .NOT{stroke:#7a4a22;stroke-width:1.1}svg .STOLPE{
 <fieldset><legend>Stolper og gelænder (mm)</legend>
 <label><span id="lFi">Inderside fri</span><select id="fi"><option value="ja">Ja</option><option value="nej">Nej (væg)</option></select></label>
 <label><span id="lFy">Yderside fri</span><select id="fy"><option value="nej">Nej (væg)</option><option value="ja">Ja</option></select></label>
-<label class="w">Endestolper på frie sider<select id="es"><option value="nej">Nej</option><option value="ja">Ja</option></select></label>
+<label>Endestolpe i bund<select id="eb"><option value="nej">Nej</option><option value="ja">Ja</option></select></label>
+<label>Endestolpe i top<select id="et"><option value="nej">Nej</option><option value="ja">Ja</option></select></label>
 <label>Stolpe (kvadrat)<input id="ps" type="number" inputmode="numeric"></label>
 <label>Gelænderhøjde<input id="gh" type="number" inputmode="numeric"></label>
 <label>Stolpe over gelænder<input id="po" type="number" inputmode="numeric"></label>
@@ -176,8 +177,8 @@ svg .KOMP{stroke-width:1.5}svg .NOT{stroke:#7a4a22;stroke-width:1.1}svg .STOLPE{
 <script>
 {
 const $=id=>document.getElementById(id);
-const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf','st','rt','fi','fy','es','ps','gh','po','tb'];
-const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15,st:'nej',rt:21,fi:'ja',fy:'nej',es:'nej',ps:90,gh:900,po:60,tb:100};
+const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf','st','rt','fi','fy','eb','et','ps','gh','po','tb'];
+const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15,st:'nej',rt:21,fi:'ja',fy:'nej',eb:'nej',et:'nej',ps:90,gh:900,po:60,tb:100};
 const SEQ={lige:['R'],kr:['R','Q','R'],ks:['R','W','R'],uh:['R','H','R'],u2:['R','Q','R','Q','R'],us:['R','W','R','W','R']};
 const NAMES={lige:'Lige trappe',kr:'Kvartsving med repos',ks:'Kvartsving med svingtrin',uh:'U-trappe, 2 løb + halvrepos',u2:'U-trappe, 3 løb + 2 kvartrepos',us:'U-trappe med svingtrin'};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -268,7 +269,7 @@ function geo(p,r){
   /* PLAN – bygges som venstredrejende, spejles ved højre */
   const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
   let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
-  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',ES=p.es==='ja',POSTS=[],M3=[],SEG={in:[],out:[]};let uo=0,ui=0;const sg=(sd,A,dir,len)=>{SEG[sd].push({A,dir,u0:sd==='out'?uo:ui,len});if(sd==='out')uo+=len;else ui+=len};
+  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',EB=p.eb==='ja'||(p.eb==null&&p.es==='ja'),ET=p.et==='ja'||(p.et==null&&p.es==='ja'),POSTS=[],M3=[],SEG={in:[],out:[]};let uo=0,ui=0;const sg=(sd,A,dir,len)=>{SEG[sd].push({A,dir,u0:sd==='out'?uo:ui,len});if(sd==='out')uo+=len;else ui+=len};
   const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb);
   const addPost=(pt,u,v,lvl,navn,sx,base,slots)=>{const end=navn.startsWith('Ende'),c=ad(pt,ad(mu(u,end?PS/2:vt/2),mu(v,vt/2))),h=PS/2;
     const sq=[ad(c,ad(mu(u,-h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,h))),ad(c,ad(mu(u,-h),mu(v,h)))];
@@ -276,7 +277,7 @@ function geo(p,r){
   const zr=(pts,w)=>{if(!pts)return null;const xs_=pts.map(q=>q[0]),x=w==='start'?Math.min(...xs_):Math.max(...xs_),ys=pts.filter(q=>Math.abs(q[0]-x)<.5).map(q=>q[1]);return ys.length?[Math.min(...ys),Math.max(...ys)]:null};
   const pcS=(sd,t,i)=>SV[sd].find(q=>q.start.t===t&&(i==null||q.start.i===i)),pcE=(sd,t,i)=>SV[sd].find(q=>q.end.t===t&&(i==null||q.end.i===i));
   const slot=(f,lab,r_)=>r_?{f,lab,r:r_}:null,ramme=lvl=>[lvl-t-150,lvl-t];
-  if(ES){const go=pcS('out','floor'),gi=pcS('in','floor');if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(go&&go.poly,'start'))]);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(gi&&gi.poly,'start'))])}
+  if(EB){const go=pcS('out','floor'),gi=pcS('in','floor');if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(go&&go.poly,'start'))]);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(gi&&gi.poly,'start'))])}
   const Ln=(u,v,l,dd)=>{L(P,u[0],u[1],v[0],v[1],l||'TRIN',dd);if(!l||l==='TRIN')out.push(u,v)};
   const Tx=(u,txt,h,l)=>T(P,u[0],u[1]-(h||TH*.7)/3,txt,h||TH*.7,'c',0,l||'TEKST');
   wl.push(ad(Pt,mu(lf,B/2)));
@@ -306,7 +307,7 @@ function geo(p,r){
         if(FY){addPost(a,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))]);addPost(b,mu(d,-1),mu(lf,-1),lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}}Tx(ctr,'Halvrepos ('+no_+')');no_++;
       wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
       Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
-  if(ES){const tb=Math.max(0,H-D-TB),go=pcE('out','deck'),gi=pcE('in','deck');if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(go&&go.poly,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gi&&gi.poly,'end'))])}
+  if(ET){const tb=Math.max(0,H-D-TB),go=pcE('out','deck'),gi=pcE('in','deck');if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(go&&go.poly,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gi&&gi.poly,'end'))])}
   M3.push({t:'END',P:Pt,d,lf});
   for(const q of POSTS){const [a,b,c,e2]=q.sq;
     for(const [u,v] of [[a,b],[b,c],[c,e2],[e2,a],[a,c],[b,e2]])L(P,u[0],u[1],v[0],v[1],'STOLPE')}
