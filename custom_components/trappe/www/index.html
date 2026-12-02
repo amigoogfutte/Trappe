@@ -517,6 +517,7 @@ function model3D(p,r,g){
     else if(m.t==='W'){const I=ad(P0,mu(lf,B)),u0=mu(lf,-1),dir=a=>ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),hit=a=>ad(I,mu(dir(a),B/Math.max(Math.cos(a),Math.sin(a)))),O=ad(P0,mu(d,B));
       const R30=Math.PI/6,polys=[[I,P0,hit(R30)],[I,hit(R30),O,hit(2*R30)],[I,hit(2*R30),ad(O,mu(lf,B))]];
       polys.forEach((pl,j)=>{const z=(m.n0+j)*s;prism(pl,z-t,z,C.tr)});
+      if(ST)[0,R30,2*R30].forEach((an,j)=>{const z=(m.n0+j)*s,e=hit(an),nrm=ad(mu(u0,-Math.sin(an)),mu(d,Math.cos(an)));prism([I,e,ad(e,mu(nrm,RT)),ad(I,mu(nrm,RT))],z-s,z-t,C.ri)});
 }
     else if(m.t==='END'){prism(rect(P0,d,lf,0,1400,-300,B+300),H-D,H,C.sl)}}
   for(const sd of ['out','in'])for(const pc of g.SV[sd]){const um=(pc.u0+pc.u1)/2,sgs=g.SEG[sd].filter(q=>q.len>0);if(!sgs.length)continue;
