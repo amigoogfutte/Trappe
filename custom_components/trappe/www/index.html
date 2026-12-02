@@ -335,6 +335,8 @@ function geo(p,r){
 
 /* ---- vanger langs hver sides egen kant, gennem trinforkanterne (buede ved sving) ---- */
 function chaikin(a,it){for(let k=0;k<it;k++){const o=[a[0]];for(let i=0;i<a.length-1;i++){const p0=a[i],p1=a[i+1];o.push([.75*p0[0]+.25*p1[0],.75*p0[1]+.25*p1[1]],[.25*p0[0]+.75*p1[0],.25*p0[1]+.75*p1[1]])}o.push(a[a.length-1]);a=o}return a}
+function simplify(pts){let a=pts.slice(),ch=true;while(ch&&a.length>3){ch=false;for(let i=0;i<a.length;i++){const p0=a[(i-1+a.length)%a.length],p1=a[i],p2=a[(i+1)%a.length];
+  const u=[p1[0]-p0[0],p1[1]-p0[1]],v=[p2[0]-p1[0],p2[1]-p1[1]],lu=Math.hypot(...u),lv=Math.hypot(...v);if(lu<.5||lv<.5||Math.abs(u[0]*v[1]-u[1]*v[0])/(lu*lv)<.004&&u[0]*v[0]+u[1]*v[1]>0){a.splice(i,1);ch=true;break}}}return a}
 function clipHP(poly,f){const out=[];for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length],fa=f(A),fb=f(B);if(fa>=0)out.push(A);if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t])}}return out}
 function bandPoly(nos,vh){let top=nos.length>2?chaikin(nos,3):nos.slice();const n=top.length,nr=v=>{const l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l]};
   const t0=nr([top[1][0]-top[0][0],top[1][1]-top[0][1]]),t1=nr([top[n-1][0]-top[n-2][0],top[n-1][1]-top[n-2][1]]);
@@ -376,7 +378,7 @@ function stringers(p,r){
       for(let k=0;k<bounds.length-1;k++){let pp=poly;const a=bounds[k],b=bounds[k+1];if(a.t==='corner')pp=clipHP(pp,q=>q[0]-a.u);if(b.t==='corner')pp=clipHP(pp,q=>b.u-q[0]);
         const u0=Math.min(...pp.map(q=>q[0])),u1=Math.max(...pp.map(q=>q[0]));
         const T=st.T.filter(i=>nu[i]+w[i]>u0+1&&nu[i]-no<u1-1),nd=bounds.length-1;
-        pieces.push({sd,poly:pp,u0,u1,T,nu,w,start:a.t==='corner'?{t:'corner',u:a.u,i:a.i}:S0,end:b.t==='corner'?{t:'corner',u:b.u,i:b.i}:E,
+        pp=simplify(pp);pieces.push({sd,poly:pp,u0,u1,T,nu,w,start:a.t==='corner'?{t:'corner',u:a.u,i:a.i}:S0,end:b.t==='corner'?{t:'corner',u:b.u,i:b.i}:E,
           del:nd>1?(k+1)+'/'+nd:'',curved:st.T.some(i=>kinds[i-1]==='W'),runs:[...new Set(T.map(i=>run[i]).filter(Boolean))],sving:T.some(i=>kinds[i-1]==='W')})}}
     return pieces};
   return {in:build('in'),out:build('out'),sec:build('sec')}}
@@ -460,7 +462,7 @@ function comps(p,r,g){
     const ch=[tl[0],...noses.map(q=>q[0])].sort((a,b)=>a-b);const yc=top+120+60*3.2;
     for(let i=0;i<ch.length-1;i++)if(ch[i+1]-ch[i]>5)k.adim([ch[i],top],[ch[i+1],top],yc-top,f1(ch[i+1]-ch[i]),60*.7);
     if(noses.length){const n0=noses.slice().sort((a,b)=>a[0]-b[0])[0];k.adim([n0[0],top],[n0[0],n0[1]],-70,f1(top-n0[1]),60*.7)}
-    const len=Math.max(...pts.map(q=>q[0]));
+    const len=Math.max(...pts.map(q=>q[0]));k.adim([0,0],[len,0],-120-60*3.4,'Samlet længde '+f0(len),60);
     if(LR(sd)==='venstre')for(const e of k.a){if(e.k==='L'){e.x1=len-e.x1;e.x2=len-e.x2}else{e.x=len-e.x;if(e.r)e.r=-e.r}}
     const ord=[];if(pc.curved){const xs_=[...new Set([0,...noses.map(q=>Math.round(q[0])),Math.round(len)])].filter(x=>x>=0&&x<=len).sort((a,b)=>a-b);
       k.T(0,-520,'Ordinater (mm) målt fra venstre ende, vinkelret på bundlinjen:',46,'l');
@@ -625,12 +627,15 @@ function pdfBytes(g,r,p,cl,img){
       [x.pos,x.navn,x.maal,x.stk].forEach((v,i)=>txt(X0+cx[i],y-11,String(v),8.5,'l',0));lines.forEach((ln,j)=>txt(X0+cx[4],y-11-j*10,ln,7.5,'l',0,[.3,.3,.3]));
       y-=Math.max(16,lines.length*10+6);o.push(`.7 .7 .7 RG .3 w ${X0} ${y} m ${X0+XW} ${y} l S`)}
     y-=12;let col_=0;const cw=XW/3,chh=200;
-    for(const x of cl){if(!x.ents)continue;const w=x.wide?XW:cw;
-      if(x.wide&&col_>0){y-=chh+8;col_=0}
+    for(const x of cl){if(!x.ents||x.wide)continue;
       if(y-chh<M+14){np();col_=0}
-      const bx=X0+col_*cw;o.push(`.6 .6 .6 RG .4 w [] 0 d ${n2(bx)} ${n2(y-chh)} ${n2(w-4)} ${n2(chh)} re S`);
-      place(x.ents,bx+2,y-chh+2,w-8,chh-4,'POS '+x.pos+' · '+(x.wide?x.navn+' · '+x.stk+' stk · '+x.maal:x.navn.replace(/ \(.*\)/,'')+' · '+x.stk+' stk'));
-      if(x.wide){y-=chh+8;col_=0}else{col_++;if(col_===3){y-=chh+8;col_=0}}}}
+      const bx=X0+col_*cw;o.push(`.6 .6 .6 RG .4 w [] 0 d ${n2(bx)} ${n2(y-chh)} ${n2(cw-4)} ${n2(chh)} re S`);
+      place(x.ents,bx+2,y-chh+2,cw-8,chh-4,'POS '+x.pos+' · '+x.navn.replace(/ \(.*\)/,'')+' · '+x.stk+' stk');
+      col_++;if(col_===3){y-=chh+8;col_=0}}
+    for(const x of cl){if(!x.ents||!x.wide)continue;np();
+      const lines=[];let cur='';for(const w_ of String(x.note).split(' ')){if((cur+' '+w_).length>150){lines.push(cur);cur=w_}else cur=cur?cur+' '+w_:w_}lines.push(cur);
+      lines.forEach((ln,j)=>txt(X0,M+30+(lines.length-1-j)*10,ln,8,'l',0,[.3,.3,.3]));
+      const bb=M+40+lines.length*10;place(x.ents,X0,bb,XW,y-bb,'POS '+x.pos+' · '+x.navn+' · '+x.stk+' stk · '+x.maal)}}
   const N=pages.length,objs=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pages.map((_,i)=>(4+2*i)+' 0 R').join(' ')}] /Count ${N} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
   const xo=img?` /XObject << /Im1 ${4+2*N} 0 R >>`:'';
