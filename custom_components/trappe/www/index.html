@@ -258,12 +258,16 @@ function geo(p,r){
     let b=a;while(b<M&&tr[b].kd!=='Q'&&tr[b].kd!=='H')b++;
     const x0=xs[a-1],x1=xs[b],sl=((b+1-a)*s)/(x1-x0),vv=(+p.vh||0)/Math.cos(Math.atan(sl));
     const yt=x=>a*s+50+(x-x0)*sl,yb=x=>yt(x)-vv,xf=x0-no-20;
-    const base=a===1?0:(a-1)*s-t-150,cap=b===M?H:(b+1)*s-t-150;/* øverst: vangen flugter med overgulvet */
-    const pts=[];let xb=x0+(base-(a*s+50-vv))/sl;
-    if(xb>xf)pts.push([xf,base],[xb,base]);else pts.push([xf,yb(xf)]);
-    pts.push([x1,yb(x1)]);
-    if(yt(x1)>cap){const xc=Math.max(xf,x0+(cap-a*s-50)/sl);pts.push([x1,cap],[xc,cap])}else pts.push([x1,yt(x1)]);
-    pts.push([xf,yt(xf)]);poly(S,pts,'VANGE',true);VG.push({a,b,pts:pts.slice(),sl,xs,pure:tr.slice(a-1,b).every(q=>q.kd==='R')});a=b+1}
+    const pure=tr.slice(a-1,b).every(q=>q.kd==='R');
+    /* nederste vanger flugter med overkant repos (eller overgulv); vange ved væg på øvre løb fortsætter ned til reposen */
+    const mkV=wall=>{const pts=[],cap=b===M?H:(b+1)*s,ext=a>1&&wall&&pure;
+      if(ext){const base=(a-1)*s,xt0=x0+(base-a*s-50)/sl,xb=x0+(base-(a*s+50-vv))/sl;pts.push([xt0,base]);if(xb>xt0+1)pts.push([xb,base])}
+      else{const base=a===1?0:(a-1)*s-t-150,xb=x0+(base-(a*s+50-vv))/sl;if(xb>xf)pts.push([xf,base],[xb,base]);else pts.push([xf,yb(xf)])}
+      pts.push([x1,yb(x1)]);
+      if(yt(x1)>cap){const xc=x0+(cap-a*s-50)/sl;pts.push([x1,cap],[Math.max(xc,pts[0][0]),cap])}else pts.push([x1,yt(x1)]);
+      if(!ext)pts.push([xf,yt(xf)]);return pts};
+    const pIn=mkV(p.fi!=='ja'),pOut=mkV(p.fy!=='ja');poly(S,pOut,'VANGE',true);if(JSON.stringify(pIn)!==JSON.stringify(pOut))poly(S,pIn,'VANGE',true);
+    VG.push({a,b,pts:pOut,pIn,pOut,sl,xs,x0,x1,pure});a=b+1}
   dim(S,xT,0,xT,H,700,'Etagehøjde '+f0(H));
   dim(S,-no,0,xT,0,-350,(r.lige?'Løbelængde ':'Ganglinje udfoldet ')+f0(xT+no));
   dim(S,-no-20,0,-no-20,s,-320,'s '+f1(s));
@@ -279,8 +283,14 @@ function geo(p,r){
   const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
   let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
   const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',ES=p.es==='ja',POSTS=[],M3=[];
-  const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb),addPost=(pt,u,v,lvl,navn,sx,base)=>POSTS.push({pt,u,v,lvl,top:lvl+GH+PO,navn,sx,base:base||0});
-  if(ES){if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2)}
+  const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb);
+  const addPost=(pt,u,v,lvl,navn,sx,base,slots)=>{const end=navn.startsWith('Ende'),c=ad(pt,ad(mu(u,end?PS/2:vt/2),mu(v,vt/2))),h=PS/2;
+    const sq=[ad(c,ad(mu(u,-h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,h))),ad(c,ad(mu(u,-h),mu(v,h)))];
+    POSTS.push({pt,u,v,sq,lvl,top:lvl+GH+PO,navn,sx,base:base||0,slots:(slots||[]).filter(z=>z&&z.r&&z.r[1]-z.r[0]>1)})};
+  const zr=(pts,w)=>{if(!pts)return null;const xs_=pts.map(q=>q[0]),x=w==='start'?Math.min(...xs_):Math.max(...xs_),ys=pts.filter(q=>Math.abs(q[0]-x)<.5).map(q=>q[1]);return ys.length?[Math.min(...ys),Math.max(...ys)]:null};
+  const VGa=n=>VG.find(v=>v.a===n&&v.pure),VGb=n=>VG.find(v=>v.b===n&&v.pure);
+  const slot=(f,lab,r_)=>r_?{f,lab,r:r_}:null,ramme=lvl=>[lvl-t-150,lvl-t];
+  if(ES){const g1=VGa(1);if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(g1&&g1.pOut,'start'))]);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2,0,[slot('A','vange',zr(g1&&g1.pIn,'start'))])}
   const Ln=(u,v,l,dd)=>{L(P,u[0],u[1],v[0],v[1],l||'TRIN',dd);if(!l||l==='TRIN')out.push(u,v)};
   const Tx=(u,txt,h,l)=>T(P,u[0],u[1]-(h||TH*.7)/3,txt,h||TH*.7,'c',0,l||'TEKST');
   wl.push(ad(Pt,mu(lf,B/2)));
@@ -294,7 +304,9 @@ function geo(p,r){
     else if(e.t==='Q'||e.t==='W'){const I=ad(Pt,mu(lf,B)),O=ad(Pt,mu(d,B)),Pn=ad(O,mu(lf,B));
       Ln(Pt,I);Ln(Pt,O);Ln(O,Pn);Ln(I,Pn);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,B/2)));
       {const n0=no_,nt=e.t==='W'?3:1,lvl=(n0+nt-1)*s,sx=(xs[n0-1]+xs[n0-1+nt])/2;M3.push({t:e.t,P:Pt,d,lf,n0});
-        if(e.t==='W'||FI)addPost(I,d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx);if(FY)addPost(O,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx)}
+        const lo=VGb(n0-1),up=VGa(n0+nt);
+        if(e.t==='W'||FI)addPost(I,d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,e.t==='W'?[]:[slot('A','vange, løbet før',zr(lo&&lo.pIn,'end')),slot('B','vange, løbet efter',zr(up&&up.pIn,'start'))]);
+        if(FY)addPost(O,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,e.t==='W'?[]:[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}
       if(e.t==='Q'){Tx(ctr,'Repos ('+no_+')');no_++}
       else{const u0=mu(lf,-1);for(const deg of[30,60]){const a=deg*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),len=B/Math.max(c,sn);Ln(I,ad(I,mu(ad(mu(u0,c),mu(d,sn)),len)))}
         for(const deg of[15,45,75]){const a=deg*Math.PI/180;Tx(ad(I,mu(ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),B*.68)),String(no_++))}}
@@ -302,13 +314,15 @@ function geo(p,r){
     else if(e.t==='H'){const W=2*B+r.gap,a=ad(Pt,mu(d,B)),b=ad(a,mu(lf,W)),c=ad(Pt,mu(lf,W));
       Ln(Pt,a);Ln(a,b);Ln(b,c);Ln(c,Pt);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,W/2)));
       {const n0=no_,lvl=n0*s,sx=(xs[n0-1]+xs[n0])/2;M3.push({t:'H',P:Pt,d,lf,n0,W});
-        if(FI){addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx);addPost(ad(Pt,mu(lf,B+r.gap)),d,lf,lvl,'Hjørnestolpe, inderside',sx)}
-        if(FY){addPost(a,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx);addPost(b,mu(d,-1),mu(lf,-1),lvl,'Hjørnestolpe, yderside',sx)}}Tx(ctr,'Halvrepos ('+no_+')');no_++;
+        const lo=VGb(n0-1),up=VGa(n0+1);
+        if(FI){addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.pIn,'end')),slot('B','reposramme',ramme(lvl))]);
+          addPost(ad(Pt,mu(lf,B+r.gap)),d,lf,lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet efter',zr(up&&up.pIn,'start')),slot('B','reposramme',ramme(lvl))])}
+        if(FY){addPost(a,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))]);addPost(b,mu(d,-1),mu(lf,-1),lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}}Tx(ctr,'Halvrepos ('+no_+')');no_++;
       wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
       Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
-  if(ES){const tb=Math.max(0,H-D-TB);if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb)}
+  if(ES){const tb=Math.max(0,H-D-TB),gM=VGb(M);if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gM&&gM.pOut,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gM&&gM.pIn,'end'))])}
   M3.push({t:'END',P:Pt,d,lf});
-  for(const q of POSTS){const a=q.pt,b=ad(a,mu(q.u,PS)),c=ad(b,mu(q.v,PS)),e2=ad(a,mu(q.v,PS));
+  for(const q of POSTS){const [a,b,c,e2]=q.sq;
     for(const [u,v] of [[a,b],[b,c],[c,e2],[e2,a],[a,c],[b,e2]])L(P,u[0],u[1],v[0],v[1],'STOLPE')}
   {const bx=new Map();for(const q of POSTS){const k=Math.round(q.sx),o=bx.get(k)||{top:0,base:1e9};bx.set(k,{top:Math.max(o.top,q.top),base:Math.min(o.base,q.base)})}
     for(const [x,{top,base}] of bx){poly(S,[[x-PS/2,base],[x+PS/2,base],[x+PS/2,top],[x-PS/2,top]],'STOLPE',true);T(S,x,top+TH*.4,'Stolpe',TH*.7,'c',0,'TEKST')}}
@@ -392,11 +406,14 @@ function comps(p,r,g){
     add({navn:'Reposplade, halvrepos',maal:f0(W)+' × '+f0(B)+' × '+f0(t),stk:nH,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.',ents:k.a})}
   /* vanger */
   const seen=new Map();let run=0,mixed=false;
+  const LR=sd=>(r.lige||p.drej!=='h')?(sd==='in'?'venstre':'højre'):(sd==='in'?'højre':'venstre');
+  const sideN=sd=>LR(sd)+(r.lige?'':sd==='in'?' (inderside)':' (yderside)');
   for(const v of g.VG){run++;if(!v.pure){mixed=true;continue}
+   for(const [sd,src] of [['out',v.pOut],['in',v.pIn]]){
     const th=Math.atan(v.sl),cs=Math.cos(th),sn=Math.sin(th),R=q=>[q[0]*cs+q[1]*sn,-q[0]*sn+q[1]*cs];
-    let pts=v.pts.map(R);const mx=Math.min(...pts.map(q=>q[0])),my=Math.min(...pts.map(q=>q[1])),Tq=q=>[q[0]-mx,q[1]-my];pts=pts.map(Tq);
-    const sig=pts.map(q=>Math.round(q[0])+','+Math.round(q[1])).join(';');
-    if(seen.has(sig)){const o=seen.get(sig);o.stk+=2;o.runs.push(run);continue}
+    let pts=src.map(R);const mx=Math.min(...pts.map(q=>q[0])),my=Math.min(...pts.map(q=>q[1])),Tq=q=>[q[0]-mx,q[1]-my];pts=pts.map(Tq);
+    const sig=LR(sd)+':'+pts.map(q=>Math.round(q[0])+','+Math.round(q[1])).join(';');
+    if(seen.has(sig)){const o=seen.get(sig);o.stk+=1;o.sides.push([run,sd]);continue}
     const k=mkTools(60);k.poly(pts,'VANGE');
     const top=Math.max(...pts.map(q=>q[1]));
     const noses=[];for(let i=v.a;i<=v.b;i++){const rc=[[v.xs[i-1]-no,i*r.s],[v.xs[i],i*r.s],[v.xs[i],i*r.s-t],[v.xs[i-1]-no,i*r.s-t]].map(R).map(Tq);k.poly(rc,'HUL',true);noses.push(rc[0]);if(p.st==='ja'){const RT=Math.max(1,+p.rt||0),x=v.xs[i-1];k.poly([[x,(i-1)*r.s],[x+RT,(i-1)*r.s],[x+RT,i*r.s-t],[x,i*r.s-t]].map(R).map(Tq),'HUL',true)}}
@@ -406,20 +423,30 @@ function comps(p,r,g){
     for(let i=0;i<ch.length-1;i++)k.adim([ch[i],top],[ch[i+1],top],yc-top,f1(ch[i+1]-ch[i]),60*.7);
     if(noses.length)k.adim([noses[0][0],top],[noses[0][0],noses[0][1]],-70,f1(top-noses[0][1]),60*.7);
     const len=Math.max(...pts.map(q=>q[0]));
-    const o={navn:'Vange',maal:f0(len)+' × '+f0(vh)+' × '+f0(vt),stk:2,runs:[run],wide:true,ents:k.a,
-      note:'Par: 1 venstre + 1 højre (spejlvendt). Trinforkanter kædemålt langs overkant fra forreste hjørne (c/c '+f1(Math.hypot(r.g,r.s))+'). Indfræsning '+f0(nf)+' mm, stiplet = trin.'};
-    seen.set(sig,add(o))}
-  for(const o of seen.values())o.navn='Vange, løb '+o.runs.join(' og ');
-  {const grp=new Map();for(const q of g.POSTS){const key=Math.round(q.top)+'|'+Math.round(q.lvl)+'|'+Math.round(q.base);if(!grp.has(key))grp.set(key,{q,stk:0,navne:new Set()});const o=grp.get(key);o.stk++;o.navne.add(q.navn)}
-    for(const {q,stk,navne} of grp.values()){const PS=g.PS,len=q.top-q.base,k=mkTools(60),D_=+p.D||0;k.poly([[0,0],[len,0],[len,PS],[0,PS]],'STOLPE');
+    if(LR(sd)==='venstre')for(const e of k.a){if(e.k==='L'){e.x1=-e.x1;e.x2=-e.x2}else{e.x=-e.x;if(e.r)e.r=-e.r}}
+    const o={navn:'Vange',maal:f0(len)+' × '+f0(vh)+' × '+f0(vt),stk:1,sides:[[run,sd]],wide:true,ents:k.a,
+      note:'Trinforkanter kædemålt langs overkant fra forreste hjørne (c/c '+f1(Math.hypot(r.g,r.s))+'). Indfræsning '+f0(nf)+' mm, stiplet = trin.'};
+    seen.set(sig,add(o))}}
+  for(const o of seen.values()){const sd=o.sides[0][1],runs=[...new Set(o.sides.map(z=>z[0]))];
+    o.navn='Vange, '+(r.lige?'':'løb '+runs.join(' og ')+', ')+sideN(sd);
+    o.note=(LR(sd)==='venstre'?'Venstre vange – tegnet set fra ydersiden (spejlvendt af højre). ':'Højre vange – tegnet set fra ydersiden. ')+o.note;
+    if(!r.lige&&o.sides.some(([rn])=>rn>1)&&((sd==='in'&&p.fi!=='ja')||(sd==='out'&&p.fy!=='ja')))o.note='Vange ved væg: fortsætter ned langs væggen og står på reposen. '+o.note}
+  {const grp=new Map();for(const q of g.POSTS){const key=Math.round(q.top)+'|'+Math.round(q.lvl)+'|'+Math.round(q.base)+'|'+q.slots.map(z=>z.f+Math.round(z.r[0])+'-'+Math.round(z.r[1])).join(',');if(!grp.has(key))grp.set(key,{q,stk:0,navne:new Set()});const o=grp.get(key);o.stk++;o.navne.add(q.navn)}
+    for(const {q,stk,navne} of grp.values()){const PS=g.PS,len=q.top-q.base,k=mkTools(60),D_=+p.D||0,faces=[...new Set(q.slots.map(z=>z.f))];if(!faces.length)faces.push('A');
       const lv=q.lvl-q.base,gl=lv+g.GH,mk=[];if(q.base>0){mk.push([lv-D_,'Dæk underkant']);mk.push([lv,'Overkant gulv'])}else mk.push([lv,q.lvl===r.s?'Overkant 1. trin':'Overkant trin/repos']);mk.push([gl,'Gelænder overkant']);
-      const ch=[0,...mk.map(m=>m[0]).filter(x=>x>0&&x<len),len];
-      for(const [x,lab] of mk){if(x<=0||x>=len)continue;k.L(x,-40,x,PS+40,'HUL',true);k.T(x,PS+90,lab,42)}
-      for(let i=0;i<ch.length-1;i++)k.adim([ch[i],0],[ch[i+1],0],-140,f0(ch[i+1]-ch[i]),42);
-      k.adim([0,0],[len,0],-330,'Længde '+f0(len));k.adim([0,PS],[0,0],-120,f0(PS),42);k.T(70,PS/2-14,'Bund',36,'l');
+      faces.forEach((f,fi)=>{const oy=-fi*(PS+760);k.poly([[0,oy],[len,oy],[len,oy+PS],[0,oy+PS]],'STOLPE');
+        if(q.slots.length)k.T(-60,oy+PS/2-15,'Side '+f,40,'c',90);
+        for(const [x,lab] of mk){if(x<=0||x>=len)continue;k.L(x,oy-40,x,oy+PS+40,'HUL',true);if(fi===0)k.T(x,PS+90,lab,42)}
+        for(const z of q.slots.filter(z=>z.f===f)){const a0=Math.max(0,z.r[0]-q.base),a1=Math.min(len,z.r[1]-q.base),y0=oy+(PS-vt)/2,y1=oy+(PS+vt)/2;
+          k.poly([[a0,y0],[a1,y0],[a1,y1],[a0,y1]],'STOLPE');k.L(a0,y0,a1,y1,'HUL');k.L(a0,y1,a1,y0,'HUL');
+          k.adim([0,oy+PS],[a0,oy+PS],fi===0?300:150,f0(a0),42);k.adim([a0,oy+PS],[a1,oy+PS],fi===0?300:150,f0(a1-a0),42);
+          k.adim([a1,y0],[a1,y1],-90,f0(vt),36);k.T(a0,oy+PS+(fi===0?470:330),'Udfræsning '+f0(vt)+' × '+f0(PS/2)+' dyb – '+z.lab,38,'l')}});
+      const ch=[0,...mk.map(m=>m[0]).filter(x=>x>0&&x<len),len],yb_=-(faces.length-1)*(PS+760);
+      for(let i=0;i<ch.length-1;i++)k.adim([ch[i],yb_],[ch[i+1],yb_],-140,f0(ch[i+1]-ch[i]),42);
+      k.adim([0,yb_],[len,yb_],-330,'Længde '+f0(len));k.adim([0,PS],[0,0],-120,f0(PS),42);k.T(70,PS/2-14,'Bund',36,'l');
       const gl_=gl;
       add({navn:(()=>{const n=[...navne];const hj=n.filter(x=>x.startsWith('Hjørne')),en=n.filter(x=>x.startsWith('Ende'));return [hj.length?'Hjørnestolpe'+(hj.length>1?' (inder- og yderside)':hj[0].slice(12)):'',en.length?en.join(' / '):''].filter(Boolean).join(' / ')})(),maal:f0(len)+' × '+f0(PS)+' × '+f0(PS),stk,wide:true,ents:k.a,
-        note:(q.base>0?'Bund '+f0(lv-D_)+' mm under dækkets underkant; monteres på dækforkant/vange. Mål fra bund: '+f0(lv)+' = overkant gulv, ':'Står på underste gulv. Mål fra bund: '+f0(lv)+' = overkant trin/repos ved stolpen, ')+f0(gl_)+' = gelænder overkant. Vanger og gelænder tilsluttes efter opmærkning.'})}}
+        note:(q.base>0?'Bund '+f0(lv-D_)+' mm under dækkets underkant; monteres på dækforkant/vange. Mål fra bund: '+f0(lv)+' = overkant gulv, ':'Står på underste gulv. Mål fra bund: '+f0(lv)+' = overkant trin/repos ved stolpen, ')+f0(gl_)+' = gelænder overkant. Stolpen står midt i vangen'+(q.slots.length?'; udfræsninger '+f0(vt)+' mm brede og '+f0(PS/2)+' mm dybe (til midten) på '+(faces.length>1?'to tilstødende sider (A og B)':'én side')+'.':'; udfræsning tilpasses svinget på stedet.')})}}
   if(mixed)add({navn:'Vanger ved svingtrin',maal:'–',stk:'–',note:'Yder- og indervange i svinget samt hjørnestolpe måles og tilpasses på stedet (svingtrin i udfoldet snit).',ents:null});
   return out}
 
@@ -439,10 +466,10 @@ function model3D(p,r,g){
   for(const m of g.M3){const {P:P0,d,lf}=m;
     if(m.t==='R'){for(let i=0;i<m.k;i++){const z=(m.n0+i)*s;prism(rect(P0,d,lf,i*gg-no,(i+1)*gg,0,B),z-t,z,C.tr);
         if(ST)prism(rect(P0,d,lf,i*gg,i*gg+RT,vt,B-vt),z-s,z-t,C.ri)}
-      const v=g.VG.find(q=>q.a===m.n0&&q.pure);let prof;
-      if(v)prof=v.pts.map(q=>[q[0]-r.xs[m.n0-1],q[1]]);
+      const v=g.VG.find(q=>q.a===m.n0&&q.pure);let prof,profI;
+      if(v){prof=v.pOut.map(q=>[q[0]-r.xs[m.n0-1],q[1]]);profI=v.pIn.map(q=>[q[0]-r.xs[m.n0-1],q[1]])}
       else{const z0=m.n0*s+50,L_=m.k*gg,zt=a=>z0+a*s/gg;prof=[[-no-20,zt(-no-20)-vv],[L_,zt(L_)-vv],[L_,zt(L_)],[-no-20,zt(-no-20)]]}
-      wall(P0,d,lf,vt,prof,C.va);wall(ad(P0,mu(lf,B-vt)),d,lf,vt,prof,C.va)}
+      wall(P0,d,lf,vt,prof,C.va);wall(ad(P0,mu(lf,B-vt)),d,lf,vt,profI||prof,C.va)}
     else if(m.t==='Q'){const z=m.n0*s;prism(rect(P0,d,lf,-no,B,0,B),z-t,z,C.tr);prism(rect(P0,d,lf,0,B,0,B),z-t-150,z-t,C.va);if(ST)prism(rect(P0,d,lf,0,RT,vt,B-vt),z-s,z-t,C.ri)}
     else if(m.t==='H'){const z=m.n0*s;prism(rect(P0,d,lf,-no,B,0,m.W),z-t,z,C.tr);prism(rect(P0,d,lf,0,B,0,m.W),z-t-150,z-t,C.va);if(ST)prism(rect(P0,d,lf,0,RT,vt,B-vt),z-s,z-t,C.ri)}
     else if(m.t==='W'){const I=ad(P0,mu(lf,B)),u0=mu(lf,-1),dir=a=>ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),hit=a=>ad(I,mu(dir(a),B/Math.max(Math.cos(a),Math.sin(a)))),O=ad(P0,mu(d,B));
@@ -453,7 +480,7 @@ function model3D(p,r,g){
       wall(O,lf,mu(d,-1),vt,[[0,(z1+z3)/2-vv],[B,z3-vv],[B,z3],[0,(z1+z3)/2]],C.va)}
     else if(m.t==='END'){prism(rect(P0,d,lf,0,1400,-300,B+300),H-D,H,C.sl)}}
   if(r.lige&&r.xe>-900){const xe=Math.max(-1500,r.xe);prism([[-1500,-300],[xe,-300],[xe,B+300],[-1500,B+300]],H-D,H,C.sl)}
-  for(const q of g.POSTS){const a=q.pt,b=ad(a,mu(q.u,PS)),c=ad(b,mu(q.v,PS)),e=ad(a,mu(q.v,PS));prism([a,b,c,e],q.base,q.top,C.po)}
+  for(const q of g.POSTS)prism(q.sq,q.base,q.top,C.po);
   /* gulv */
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const f of F)for(const q of f.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
   F.push({p:[[x0-500,y0-500,0],[x1+500,y0-500,0],[x1+500,y1+500,0],[x0-500,y1+500,0]],c:C.fl,floor:true});
