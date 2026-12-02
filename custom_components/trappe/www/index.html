@@ -127,6 +127,7 @@ svg .KOMP{stroke-width:1.5}svg .STOLPE{stroke:#8a5a35;stroke-width:1.4}
 <label>Stolpe (kvadrat)<input id="ps" type="number" inputmode="numeric"></label>
 <label>Gelænderhøjde<input id="gh" type="number" inputmode="numeric"></label>
 <label>Stolpe over gelænder<input id="po" type="number" inputmode="numeric"></label>
+<label class="w">Topstolpe: bund under dækkets underkant<input id="tb" type="number" inputmode="numeric"></label>
 </fieldset>
 <fieldset><legend>Trin og vanger (mm)</legend>
 <label>Trintykkelse<input id="t" type="number" inputmode="numeric"></label>
@@ -175,8 +176,8 @@ svg .KOMP{stroke-width:1.5}svg .STOLPE{stroke:#8a5a35;stroke-width:1.4}
 <script>
 {
 const $=id=>document.getElementById(id);
-const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf','st','rt','fi','fy','es','ps','gh','po'];
-const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15,st:'nej',rt:21,fi:'ja',fy:'nej',es:'nej',ps:90,gh:900,po:60};
+const F=['navn','type','drej','H','B','mode','L','g','n','k1','k2','gap','D','HL','t','nose','vh','vt','nf','st','rt','fi','fy','es','ps','gh','po','tb'];
+const DEF={navn:'Eksempel – hovedtrappe',type:'lige',drej:'v',H:2750,B:900,mode:'L',L:3600,g:'',n:'',k1:'',k2:'',gap:100,D:300,HL:3400,t:40,nose:25,vh:280,vt:40,nf:15,st:'nej',rt:21,fi:'ja',fy:'nej',es:'nej',ps:90,gh:900,po:60,tb:100};
 const SEQ={lige:['R'],kr:['R','Q','R'],ks:['R','W','R'],uh:['R','H','R'],u2:['R','Q','R','Q','R'],us:['R','W','R','W','R']};
 const NAMES={lige:'Lige trappe',kr:'Kvartsving med repos',ks:'Kvartsving med svingtrin',uh:'U-trappe, 2 løb + halvrepos',u2:'U-trappe, 3 løb + 2 kvartrepos',us:'U-trappe med svingtrin'};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,7 +279,7 @@ function geo(p,r){
   const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
   let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
   const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',ES=p.es==='ja',POSTS=[],M3=[];
-  const addPost=(pt,u,v,lvl,navn,sx)=>POSTS.push({pt,u,v,lvl,top:lvl+GH+PO,navn,sx});
+  const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb),addPost=(pt,u,v,lvl,navn,sx,base)=>POSTS.push({pt,u,v,lvl,top:lvl+GH+PO,navn,sx,base:base||0});
   if(ES){if(FY)addPost(Pt,d,lf,s,'Endestolpe, bund',-no+PS/2);if(FI)addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),s,'Endestolpe, bund',-no+PS/2)}
   const Ln=(u,v,l,dd)=>{L(P,u[0],u[1],v[0],v[1],l||'TRIN',dd);if(!l||l==='TRIN')out.push(u,v)};
   const Tx=(u,txt,h,l)=>T(P,u[0],u[1]-(h||TH*.7)/3,txt,h||TH*.7,'c',0,l||'TEKST');
@@ -305,12 +306,12 @@ function geo(p,r){
         if(FY){addPost(a,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx);addPost(b,mu(d,-1),mu(lf,-1),lvl,'Hjørnestolpe, yderside',sx)}}Tx(ctr,'Halvrepos ('+no_+')');no_++;
       wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
       Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
-  if(ES){if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2)}
+  if(ES){const tb=Math.max(0,H-D-TB);if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb)}
   M3.push({t:'END',P:Pt,d,lf});
   for(const q of POSTS){const a=q.pt,b=ad(a,mu(q.u,PS)),c=ad(b,mu(q.v,PS)),e2=ad(a,mu(q.v,PS));
     for(const [u,v] of [[a,b],[b,c],[c,e2],[e2,a],[a,c],[b,e2]])L(P,u[0],u[1],v[0],v[1],'STOLPE')}
-  {const bx=new Map();for(const q of POSTS){const k=Math.round(q.sx);bx.set(k,Math.max(bx.get(k)||0,q.top))}
-    for(const [x,top] of bx){poly(S,[[x-PS/2,0],[x+PS/2,0],[x+PS/2,top],[x-PS/2,top]],'STOLPE',true);T(S,x,top+TH*.4,'Stolpe',TH*.7,'c',0,'TEKST')}}
+  {const bx=new Map();for(const q of POSTS){const k=Math.round(q.sx),o=bx.get(k)||{top:0,base:1e9};bx.set(k,{top:Math.max(o.top,q.top),base:Math.min(o.base,q.base)})}
+    for(const [x,{top,base}] of bx){poly(S,[[x-PS/2,base],[x+PS/2,base],[x+PS/2,top],[x-PS/2,top]],'STOLPE',true);T(S,x,top+TH*.4,'Stolpe',TH*.7,'c',0,'TEKST')}}
   Ln(Pt,ad(Pt,mu(lf,B)),'DAEK');Tx(ad(ad(Pt,mu(lf,B/2)),mu(d,TH*1.2)),'Overgulv',TH*.7);
   /* ganglinje */
   const w=wl.filter((q,i)=>i===0||Math.hypot(q[0]-wl[i-1][0],q[1]-wl[i-1][1])>1);
@@ -409,14 +410,16 @@ function comps(p,r,g){
       note:'Par: 1 venstre + 1 højre (spejlvendt). Trinforkanter kædemålt langs overkant fra forreste hjørne (c/c '+f1(Math.hypot(r.g,r.s))+'). Indfræsning '+f0(nf)+' mm, stiplet = trin.'};
     seen.set(sig,add(o))}
   for(const o of seen.values())o.navn='Vange, løb '+o.runs.join(' og ');
-  {const grp=new Map();for(const q of g.POSTS){const key=Math.round(q.top)+'|'+Math.round(q.lvl);if(!grp.has(key))grp.set(key,{q,stk:0,navne:new Set()});const o=grp.get(key);o.stk++;o.navne.add(q.navn)}
-    for(const {q,stk,navne} of grp.values()){const PS=g.PS,len=q.top,k=mkTools(60);k.poly([[0,0],[len,0],[len,PS],[0,PS]],'STOLPE');
-      const gl=q.lvl+g.GH;k.L(q.lvl,-40,q.lvl,PS+40,'HUL',true);k.L(gl,-40,gl,PS+40,'HUL',true);
-      k.T(q.lvl,PS+90,q.lvl===r.s?'Overkant 1. trin':'Overkant trin/repos',42);k.T(gl,PS+90,'Gelænder overkant',42);
-      k.adim([0,0],[q.lvl,0],-140,f0(q.lvl),42);k.adim([q.lvl,0],[gl,0],-140,f0(g.GH),42);if(len-gl>1)k.adim([gl,0],[len,0],-140,f0(len-gl),42);
+  {const grp=new Map();for(const q of g.POSTS){const key=Math.round(q.top)+'|'+Math.round(q.lvl)+'|'+Math.round(q.base);if(!grp.has(key))grp.set(key,{q,stk:0,navne:new Set()});const o=grp.get(key);o.stk++;o.navne.add(q.navn)}
+    for(const {q,stk,navne} of grp.values()){const PS=g.PS,len=q.top-q.base,k=mkTools(60),D_=+p.D||0;k.poly([[0,0],[len,0],[len,PS],[0,PS]],'STOLPE');
+      const lv=q.lvl-q.base,gl=lv+g.GH,mk=[];if(q.base>0){mk.push([lv-D_,'Dæk underkant']);mk.push([lv,'Overkant gulv'])}else mk.push([lv,q.lvl===r.s?'Overkant 1. trin':'Overkant trin/repos']);mk.push([gl,'Gelænder overkant']);
+      const ch=[0,...mk.map(m=>m[0]).filter(x=>x>0&&x<len),len];
+      for(const [x,lab] of mk){if(x<=0||x>=len)continue;k.L(x,-40,x,PS+40,'HUL',true);k.T(x,PS+90,lab,42)}
+      for(let i=0;i<ch.length-1;i++)k.adim([ch[i],0],[ch[i+1],0],-140,f0(ch[i+1]-ch[i]),42);
       k.adim([0,0],[len,0],-330,'Længde '+f0(len));k.adim([0,PS],[0,0],-120,f0(PS),42);k.T(70,PS/2-14,'Bund',36,'l');
+      const gl_=gl;
       add({navn:(()=>{const n=[...navne];const hj=n.filter(x=>x.startsWith('Hjørne')),en=n.filter(x=>x.startsWith('Ende'));return [hj.length?'Hjørnestolpe'+(hj.length>1?' (inder- og yderside)':hj[0].slice(12)):'',en.length?en.join(' / '):''].filter(Boolean).join(' / ')})(),maal:f0(len)+' × '+f0(PS)+' × '+f0(PS),stk,wide:true,ents:k.a,
-        note:'Står på underste gulv. Mål fra bund: '+f0(q.lvl)+' = overkant trin/repos ved stolpen, '+f0(gl)+' = gelænder overkant. Vanger og gelænder tilsluttes efter opmærkning.'})}}
+        note:(q.base>0?'Bund '+f0(lv-D_)+' mm under dækkets underkant; monteres på dækforkant/vange. Mål fra bund: '+f0(lv)+' = overkant gulv, ':'Står på underste gulv. Mål fra bund: '+f0(lv)+' = overkant trin/repos ved stolpen, ')+f0(gl_)+' = gelænder overkant. Vanger og gelænder tilsluttes efter opmærkning.'})}}
   if(mixed)add({navn:'Vanger ved svingtrin',maal:'–',stk:'–',note:'Yder- og indervange i svinget samt hjørnestolpe måles og tilpasses på stedet (svingtrin i udfoldet snit).',ents:null});
   return out}
 
@@ -450,7 +453,7 @@ function model3D(p,r,g){
       wall(O,lf,mu(d,-1),vt,[[0,(z1+z3)/2-vv],[B,z3-vv],[B,z3],[0,(z1+z3)/2]],C.va)}
     else if(m.t==='END'){prism(rect(P0,d,lf,0,1400,-300,B+300),H-D,H,C.sl)}}
   if(r.lige&&r.xe>-900){const xe=Math.max(-1500,r.xe);prism([[-1500,-300],[xe,-300],[xe,B+300],[-1500,B+300]],H-D,H,C.sl)}
-  for(const q of g.POSTS){const a=q.pt,b=ad(a,mu(q.u,PS)),c=ad(b,mu(q.v,PS)),e=ad(a,mu(q.v,PS));prism([a,b,c,e],0,q.top,C.po)}
+  for(const q of g.POSTS){const a=q.pt,b=ad(a,mu(q.u,PS)),c=ad(b,mu(q.v,PS)),e=ad(a,mu(q.v,PS));prism([a,b,c,e],q.base,q.top,C.po)}
   /* gulv */
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const f of F)for(const q of f.p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
   F.push({p:[[x0-500,y0-500,0],[x1+500,y0-500,0],[x1+500,y1+500,0],[x0-500,y1+500,0]],c:C.fl,floor:true});
