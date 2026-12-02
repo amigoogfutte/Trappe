@@ -39,7 +39,7 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .big b{font-size:clamp(26px,3.4vw,38px);line-height:1.05}
 .big span{color:var(--mut);font-size:14px;display:block}
 .tabs{display:flex;gap:6px;margin:4px 0 8px}
-.tabs button{border-color:var(--line)}
+.tabs button{border-color:var(--line);background:var(--pan)}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
 .fig{position:relative;height:clamp(300px,52vh,560px);border:1px solid var(--line);border-radius:4px;background:var(--pan)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -149,7 +149,7 @@ svg .KOMP{stroke-width:1.5}svg .NOT{stroke:#7a4a22;stroke-width:1.1}svg .STOLPE{
 <div class="pan">
 <div class="big" id="big"></div>
 <div class="tabs"><button type="button" id="tS" aria-pressed="true">Snit A-A</button><button type="button" id="tP" aria-pressed="false">Plan</button><button type="button" id="tD" aria-pressed="false">3D</button><button type="button" id="tK" aria-pressed="false">Komponenter</button></div>
-<div class="fig" id="fig"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><canvas id="cv" aria-label="3D-billede af trappen" style="position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab"></canvas><span id="hint3" class="note" style="position:absolute;left:10px;bottom:8px;display:none;margin:0">Træk for at dreje · rul/knib for zoom</span></div>
+<div class="fig" id="fig"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><canvas id="cv" aria-label="3D-billede af trappen" style="position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab"></canvas><span id="hint3" class="note" style="position:absolute;left:10px;bottom:8px;display:none;margin:0;pointer-events:none">Venstre træk: drej · højre træk/Shift: flyt · hjul: zoom · to fingre: flyt og zoom · dobbeltklik: nulstil</span><div id="tb3" class="tabs" style="position:absolute;right:8px;top:8px;display:none;margin:0"><button type="button" id="m3rot" aria-pressed="true">Drej</button><button type="button" id="m3pan" aria-pressed="false">Flyt</button><button type="button" id="m3in" aria-label="Zoom ind">+</button><button type="button" id="m3out" aria-label="Zoom ud">−</button><button type="button" id="m3reset">Nulstil</button></div></div>
 <div id="kom"><h2>Stykliste</h2><table class="stack" id="kTab"></table><div class="kgrid" id="kGrid"></div></div>
 <div class="btns" style="margin-top:10px">
 <button class="p" id="bDxf" type="button">Hent DXF til AutoCAD</button>
@@ -541,7 +541,7 @@ function render3D(cv,F,st,bg){const off=!cv.clientWidth,dpr=off?1:(window.device
     const a=f.p[0],b=f.p[1],e=f.p[2];const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[e[0]-a[0],e[1]-a[1],e[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const nl=Math.hypot(...n)||1;n=n.map(x=>x/nl);
     const lam=.62+.38*Math.abs(n[0]*L[0]+n[1]*L[1]+n[2]*L[2]);
     return {pp,dz:pp.reduce((s_,q)=>s_+q[2],0)/pp.length+(f.floor?1e7:0),col:f.c.map(x=>Math.round(x*lam))}});
-  const sc=Math.min(W/(mxx-mnx||1),H/(mxy-mny||1))*.86*st.zoom,ox=W/2-(mnx+mxx)/2*sc,oy=H/2+(mny+mxy)/2*sc;
+  const sc=Math.min(W/(mxx-mnx||1),H/(mxy-mny||1))*.86*st.zoom,ox=W/2-(mnx+mxx)/2*sc+(st.px||0),oy=H/2+(mny+mxy)/2*sc+(st.py||0);
   pf.sort((a,b)=>b.dz-a.dz);c.lineJoin='round';
   for(const f of pf){c.beginPath();f.pp.forEach((q,i)=>{const X=ox+q[0]*sc,Y=oy-q[1]*sc;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.closePath();
     c.fillStyle=`rgb(${f.col.join(',')})`;c.fill();c.strokeStyle='rgba(40,28,18,.35)';c.lineWidth=.6;c.stroke()}}
@@ -685,7 +685,7 @@ function zip(name,str){const d=new TextEncoder().encode(str),nm=new TextEncoder(
   const cl=p-cd;v.setUint32(p,0x06054b50,true);v.setUint16(p+4,0,true);v.setUint16(p+6,0,true);v.setUint16(p+8,1,true);v.setUint16(p+10,1,true);v.setUint32(p+12,cl,true);v.setUint32(p+16,cd,true);v.setUint16(p+20,0,true);return buf}
 
 /* ---- visning ---- */
-function draw(){if(!last)return;const K=view==='K',D3=view==='D';$('svg').style.display=D3?'none':'';$('cv').style.display=D3?'block':'none';$('hint3').style.display=D3?'block':'none';
+function draw(){if(!last)return;const K=view==='K',D3=view==='D';$('svg').style.display=D3?'none':'';$('cv').style.display=D3?'block':'none';$('hint3').style.display=D3?'block':'none';$('tb3').style.display=D3?'flex':'none';
   if(D3){$('fig').style.display='';$('kom').style.display='none';$('bSvg').style.display='none';last.F=model3D(last.p,last.r,last.g);render3D($('cv'),last.F,V3,getComputedStyle($('fig')).backgroundColor||'#fff');return}
   $('fig').style.display=K?'none':'';$('kom').style.display=K?'block':'none';$('bSvg').style.display=K?'none':'';
   if(!K){$('svg').outerHTML=svgStr(view==='S'?last.g.S:last.g.P).replace('<svg ','<svg id="svg" ');return}
@@ -776,14 +776,26 @@ $('bSave').onclick=async()=>{const p=read(),id=curId||('t'+Date.now()),rec={name
   else{recs=recs.filter(r=>r.id!==id).concat([{id,...rec}]);ls.set('trapper',recs);list();say('Gemt i denne browser')}};
 $('bNew').onclick=()=>{curId=null;fill({...DEF,navn:''});render();$('navn').focus()};
 
-const V3={yaw:-.75,pitch:.5,zoom:1};
-{let drag=null;const cv=$('cv'),re=()=>{if(view==='D'&&last&&last.F)render3D(cv,last.F,V3,getComputedStyle($('fig')).backgroundColor||'#fff')};const pts=new Map();
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag=[e.clientX,e.clientY];cv.style.cursor='grabbing'});
-  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const old=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size===2){const [a,b]=[...pts.values()],oa=e.pointerId===[...pts.keys()][0]?old:a,ob=e.pointerId===[...pts.keys()][1]?old:b;const d0=Math.hypot(oa[0]-ob[0],oa[1]-ob[1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>0)V3.zoom=Math.min(4,Math.max(.4,V3.zoom*d1/d0));re();return}
-    V3.yaw+=(e.clientX-old[0])*.01;V3.pitch=Math.min(1.5,Math.max(.05,V3.pitch+(e.clientY-old[1])*.008));re()});
+const V3={yaw:-.75,pitch:.5,zoom:1,px:0,py:0};let mode3='rot';
+{const cv=$('cv'),re=()=>{if(view==='D'&&last&&last.F)render3D(cv,last.F,V3,getComputedStyle($('fig')).backgroundColor||'#fff')};const pts=new Map();let panBtn=false;
+  const zoomAt=(f,cx,cy)=>{const nz=Math.min(8,Math.max(.3,V3.zoom*f)),k_=nz/V3.zoom,r_=cv.getBoundingClientRect(),mx=cx-r_.left-r_.width/2,my=cy-r_.top-r_.height/2;
+    V3.px=mx-(mx-V3.px)*k_;V3.py=my-(my-V3.py)*k_;V3.zoom=nz};
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);panBtn=e.button===2||e.button===1||e.shiftKey;cv.style.cursor='grabbing'});
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const old=pts.get(e.pointerId);
+    if(pts.size===2){const ks=[...pts.keys()],other=pts.get(ks[0]===e.pointerId?ks[1]:ks[0]);const d0=Math.hypot(old[0]-other[0],old[1]-other[1]),d1=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
+      pts.set(e.pointerId,[e.clientX,e.clientY]);V3.px+=(e.clientX-old[0])/2;V3.py+=(e.clientY-old[1])/2;if(d0>0)zoomAt(d1/d0,(e.clientX+other[0])/2,(e.clientY+other[1])/2);re();return}
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(panBtn||mode3==='pan'){V3.px+=e.clientX-old[0];V3.py+=e.clientY-old[1]}
+    else{V3.yaw+=(e.clientX-old[0])*.01;V3.pitch=Math.min(1.5,Math.max(.05,V3.pitch+(e.clientY-old[1])*.008))}re()});
   const up=e=>{pts.delete(e.pointerId);cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  cv.addEventListener('wheel',e=>{e.preventDefault();V3.zoom=Math.min(4,Math.max(.4,V3.zoom*(e.deltaY<0?1.1:.9)));re()},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY);re()},{passive:false});
+  cv.addEventListener('dblclick',()=>{Object.assign(V3,{yaw:-.75,pitch:.5,zoom:1,px:0,py:0});re()});
+  $('m3rot').onclick=()=>{mode3='rot';$('m3rot').setAttribute('aria-pressed','true');$('m3pan').setAttribute('aria-pressed','false')};
+  $('m3pan').onclick=()=>{mode3='pan';$('m3pan').setAttribute('aria-pressed','true');$('m3rot').setAttribute('aria-pressed','false')};
+  $('m3reset').onclick=()=>{Object.assign(V3,{yaw:-.75,pitch:.5,zoom:1,px:0,py:0});re()};
+  $('m3in').onclick=()=>{const r_=cv.getBoundingClientRect();zoomAt(1.25,r_.left+r_.width/2,r_.top+r_.height/2);re()};
+  $('m3out').onclick=()=>{const r_=cv.getBoundingClientRect();zoomAt(1/1.25,r_.left+r_.width/2,r_.top+r_.height/2);re()};
   const ro3=new ResizeObserver(re);ro3.observe(cv)}
 /* ---- ⚙️ deling ---- */
 {const EKSTERN='https://zdpd1tjumqvehlvyd51sfskcwkhbz9gx.ui.nabu.casa/trappe-app/index.html',h=location.hostname;
