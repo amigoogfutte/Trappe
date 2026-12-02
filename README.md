@@ -7,6 +7,8 @@ App til opmåling og tegning af trapper. Trapperne gemmes i Home Assistant.
 - Tegner snit (udfoldet langs ganglinjen for svingede trapper) og plan med mål
 - **DXF** til AutoCAD (1 enhed = 1 mm, lag: TRIN, VANGE, DAEK, HUL, MAAL, TEKST, GANGLINJE)
 - **PDF**-tegneark i A4 liggende med snit, plan og titelfelt, klar til print
+- **Komponenter**: stykliste og målsatte emnetegninger af trin, svingtrin, repospladers og vanger (ens dele samles med antal) – også med i PDF og DXF
+- ⚙️ **Del programmet** på e-mail (computer) eller e-mail og SMS (telefon og tablet)
 - Data gemmes under `/config/trappe/trapper/` (én JSON-fil pr. trappe)
 
 ## Installation
