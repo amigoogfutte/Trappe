@@ -11,6 +11,7 @@ App til opmåling og tegning af trapper. Trapperne gemmes i Home Assistant.
 - **Vanger** beregnes langs hver sides kant gennem trinforkanterne – buede gennem sving (med ordinater til skabelon), øverste vange afskåret i overkant dæk, noter til trin og stødtrin optrukket; tegnes altid som venstre og højre (spejlvendt); nederste vanger flugter med overkant repos, vægvanger på øvre løb står på reposen
 - **Stolper**: hjørnestolper ved frie sider (inder-/yderside) og valgfrie endestolper i bund og/eller top – fra underste gulv (topstolper fra 10 cm under dækket) til over gelænderhøjde, midt i vangen med målsatte udfræsninger på emnetegningen
 - **3D-oversigt** af den færdige trappe, som kan drejes – også som oversigtsside i PDF
+- **Delplaner 1:1** som PDF: hel størrelse (plotter) eller opdelt på A4/A3 til at tape sammen, med 100 mm kontrolmål – evt. kun udvalgte positioner
 - ⚙️ **Del programmet** på e-mail (computer) eller e-mail og SMS (telefon og tablet)
 - Data gemmes under `/config/trappe/trapper/` (én JSON-fil pr. trappe)
 

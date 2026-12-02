@@ -155,6 +155,7 @@ svg .KOMP{stroke-width:1.5}svg .NOT{stroke:#7a4a22;stroke-width:1.1}svg .STOLPE{
 <button class="p" id="bDxf" type="button">Hent DXF til AutoCAD</button>
 <button id="bSvg" type="button">Hent tegning (SVG)</button>
 <button class="p" id="bPdf" type="button">Print / PDF</button>
+<span class="btns" style="gap:6px"><select id="p11" aria-label="Papir til 1:1" style="width:auto"><option value="full">1:1 hel størrelse (plotter)</option><option value="A4">1:1 opdelt på A4</option><option value="A3">1:1 opdelt på A3</option></select><input id="p11pos" type="text" placeholder="Kun pos. (fx 7,8)" aria-label="Kun disse positioner" style="width:150px"><button class="p" id="b11" type="button">Delplaner 1:1</button></span>
 <button id="bCopy" type="button">Kopiér DXF-tekst</button>
 </div>
 <p id="msg" role="status"></p>
@@ -516,7 +517,7 @@ function model3D(p,r,g){
     else if(m.t==='H'){const z=m.n0*s;prism(rect(P0,d,lf,-no,B,0,m.W),z-t,z,C.tr);prism(rect(P0,d,lf,0,B,0,m.W),z-t-150,z-t,C.va);if(ST)prism(rect(P0,d,lf,0,RT,vt,B-vt),z-s,z-t,C.ri)}
     else if(m.t==='W'){const I=ad(P0,mu(lf,B)),u0=mu(lf,-1),dir=a=>ad(mu(u0,Math.cos(a)),mu(d,Math.sin(a))),hit=a=>ad(I,mu(dir(a),B/Math.max(Math.cos(a),Math.sin(a)))),O=ad(P0,mu(d,B));
       const R30=Math.PI/6,polys=[[I,P0,hit(R30)],[I,hit(R30),O,hit(2*R30)],[I,hit(2*R30),ad(O,mu(lf,B))]];
-      polys.forEach((pl,j)=>{const z=(m.n0+j)*s;prism(pl,z-t,z,C.tr)});
+      polys.forEach((pl,j)=>{const z=(m.n0+j)*s,an=[0,R30,2*R30][j],nb=ad(mu(u0,-Math.sin(an)),mu(d,Math.cos(an)));prism([ad(pl[0],mu(nb,-no)),ad(pl[1],mu(nb,-no)),...pl.slice(1)],z-t,z,C.tr)});
       if(ST)[0,R30,2*R30].forEach((an,j)=>{const z=(m.n0+j)*s,e=hit(an),nrm=ad(mu(u0,-Math.sin(an)),mu(d,Math.cos(an)));prism([I,e,ad(e,mu(nrm,RT)),ad(I,mu(nrm,RT))],z-s,z-t,C.ri)});
 }
     else if(m.t==='END'){prism(rect(P0,d,lf,0,1400,-300,B+300),H-D,H,C.sl)}}
@@ -646,6 +647,34 @@ function pdfBytes(g,r,p,cl,img){
   const xr=s.length;s+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
   const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
 
+/* ---- delplaner i 1:1 (plotter eller opdelt på A4/A3) ---- */
+function pdf11(cl,p,mode,only){const k=72/25.4,n2=v=>(+v).toFixed(2),pages=[];
+  const enc=s=>String(s).replace(/−/g,'-').replace(/–/g,'\x96').replace(/→/g,'->').replace(/[^\x00-\xff\x96]/g,'?').replace(/[\\()]/g,c=>'\\'+c);
+  const COL={NOT:[.48,.29,.13],MAAL:[.78,.22,.12],DAEK:[.45,.45,.45],HUL:[.45,.45,.45],GANGLINJE:[.18,.44,.69]},LW={NOT:.5,STOLPE:.8,KOMP:.7,TRIN:.6,VANGE:.8,MAAL:.3,DAEK:.5,HUL:.4};
+  const col=l=>COL[l]||[0,0,0];
+  const txt=(o,x,y,s,h,al,rot,c)=>{const a=(rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),w=al==='c'?String(s).length*h*.5:0;const [r_,g_,b_]=c||[0,0,0];
+    o.push(`${r_} ${g_} ${b_} rg BT /F1 ${n2(h)} Tf ${n2(cs)} ${n2(sn)} ${n2(-sn)} ${n2(cs)} ${n2(x-cs*w/2)} ${n2(y-sn*w/2)} Tm (${enc(s)}) Tj ET`)};
+  const draw=(o,ents,ox,oy)=>{for(const e of ents){const l=e.d?'HUL':e.l,[cr,cg,cb]=col(l);
+    if(e.k==='L')o.push(`${cr} ${cg} ${cb} RG ${LW[l]||.5} w ${e.d?'[3 2] 0':'[] 0'} d ${n2(ox+e.x1*k)} ${n2(oy+e.y1*k)} m ${n2(ox+e.x2*k)} ${n2(oy+e.y2*k)} l S`);
+    else if(e.k==='T')txt(o,ox+e.x*k,oy+e.y*k,e.s,Math.max(2.5,Math.min(4.5,e.h*.12))*k,e.al,e.r,col(e.l))}};
+  const bar=(o,x,y)=>{o.push(`0 0 0 RG .8 w [] 0 d ${n2(x)} ${n2(y)} m ${n2(x+100*k)} ${n2(y)} l S ${n2(x)} ${n2(y-6)} m ${n2(x)} ${n2(y+6)} l S ${n2(x+100*k)} ${n2(y-6)} m ${n2(x+100*k)} ${n2(y+6)} l S`);txt(o,x,y+8,'Kontrolmål 100 mm – mål efter print. Udskriv med 100 % / faktisk størrelse.',8,'l',0)};
+  const TS={A4:[297,210],A3:[420,297]}[mode];
+  for(const x of cl){if(!x.ents||(only&&only.length&&!only.includes(x.pos)))continue;const geo_=x.ents.filter(e=>e.k==='L'&&['VANGE','KOMP','STOLPE','NOT','HUL'].includes(e.l)&&!e.d||e.k==='L'&&e.l==='HUL');const [x0,y0,x1,y1]=bounds(geo_.length?geo_:x.ents),pad=TS?20:60,Wm=x1-x0+2*pad,Hm=y1-y0+2*pad+22,head='POS '+x.pos+' · '+x.navn+' · '+x.stk+' stk · '+x.maal+' mm · 1:1  ·  '+(p.navn||'');
+    if(!TS&&Wm*k<14300&&Hm*k<14300){const o=[];txt(o,pad*k,(Hm-12)*k,head,11,'l',0);bar(o,pad*k,8*k);draw(o,x.ents,(pad-x0)*k,(pad+10-y0)*k);pages.push({w:Wm*k,h:Hm*k,o});continue}
+    const [TW,TH]=TS||TSd(),m=10,u=TW-2*m,v=TH-2*m-8,cols=Math.ceil(Wm/u),rows=Math.ceil(Hm/v);
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const tx0=x0-pad+c*u,ty0=y0-pad-10+r*v;if(!geo_.some(e=>Math.max(e.x1,e.x2)>=tx0&&Math.min(e.x1,e.x2)<=tx0+u&&Math.max(e.y1,e.y2)>=ty0&&Math.min(e.y1,e.y2)<=ty0+v))continue;const o=[];
+      o.push(`q ${n2(m*k)} ${n2(m*k)} ${n2(u*k)} ${n2(v*k)} re W n`);draw(o,x.ents,(m-c*u+pad-x0)*k,(m-r*v+pad+10-y0)*k);o.push('Q');
+      o.push(`.5 .5 .5 RG .3 w [2 2] 0 d ${n2(m*k)} ${n2(m*k)} ${n2(u*k)} ${n2(v*k)} re S [] 0 d`);
+      for(const [cx,cy] of [[m,m],[m+u,m],[m,m+v],[m+u,m+v]])o.push(`0 0 0 RG .3 w ${n2((cx-4)*k)} ${n2(cy*k)} m ${n2((cx+4)*k)} ${n2(cy*k)} l S ${n2(cx*k)} ${n2((cy-4)*k)} m ${n2(cx*k)} ${n2((cy+4)*k)} l S`);
+      txt(o,m*k,(TH-m-4)*k,head+'   ·   ark række '+(r+1)+' kolonne '+(c+1)+' af '+rows+' × '+cols+' – sæt sammen ved de stiplede kanter',8,'l',0);
+      if(r===0&&c===0)bar(o,(m+5)*k,(m+8)*k);pages.push({w:TW*k,h:TH*k,o})}}
+  function TSd(){return [297,210]}
+  const N=pages.length,objs=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pages.map((_,i)=>(4+2*i)+' 0 R').join(' ')}] /Count ${N} >>`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+  pages.forEach((pg,i)=>{const ct=pg.o.join('\n');objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(pg.w)} ${n2(pg.h)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5+2*i} 0 R >>`,`<< /Length ${ct.length} >>\nstream\n${ct}\nendstream`)});
+  let s='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];objs.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
+  const xr=s.length;s+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  const u8=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u8[i]=s.charCodeAt(i)&255;return u8}
+
 /* ---- zip (uden komprimering) ---- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}return t})();
 function zip(name,str){const d=new TextEncoder().encode(str),nm=new TextEncoder().encode(name);let c=0xFFFFFFFF;for(const b of d)c=CRC[(c^b)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
@@ -699,6 +728,7 @@ async function save(name,data){
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();say('Hentet: '+name)}catch(e){say('Kunne ikke hente filen her. Brug "Kopiér DXF-tekst".')}}
 $('bDxf').onclick=()=>{const t=dxf(last.g,last.r,last.c),n=fname();if(dl)save(n+'.zip',zip(n+'.dxf',t));else save(n+'.dxf',t)};
 $('bPdf').onclick=()=>save(fname()+'.pdf',pdfBytes(last.g,last.r,last.p,last.c,(()=>{try{const cv=document.createElement('canvas');cv.width=1800;cv.height=1100;render3D(cv,model3D(last.p,last.r,last.g),{yaw:-.75,pitch:.5,zoom:1},'#ffffff');return {w:1800,h:1100,b:atob(cv.toDataURL('image/jpeg',.9).split(',')[1])}}catch(e){return null}})()));
+$('b11').onclick=()=>{const m=$('p11').value;const only=$('p11pos').value.split(/[^0-9]+/).filter(Boolean).map(Number);save(fname()+'-delplaner-1-1'+(m==='full'?'':'-'+m)+'.pdf',pdf11(last.c,last.p,m,only))};
 $('bSvg').onclick=()=>save(fname()+(view==='S'?'-snit':'-plan')+'.svg',svgStr(view==='S'?last.g.S:last.g.P,true));
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dxf(last.g,last.r,last.c));say('DXF kopieret – sæt ind i Notesblok og gem som .dxf')}catch(e){say('Kopiering blev afvist af browseren.')}};
 for(const [id,v] of [['tS','S'],['tP','P'],['tD','D'],['tK','K']])$(id).onclick=()=>{view=v;for(const b of['tS','tP','tD','tK'])$(b).setAttribute('aria-pressed',String(b===id));draw()};
