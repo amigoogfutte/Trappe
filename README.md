@@ -3,6 +3,8 @@
 App til opmåling og tegning af trapper. Trapperne gemmes i Home Assistant.
 
 - Lige trapper, kvartsvingstrapper (med repos eller svingtrin) og U-trapper (2 løb + halvrepos, 3 løb + 2 kvartrepos, eller med svingtrin)
+- Billeder af hver trappetype at vælge ud fra
+- Forskudte (balancerede) svingtrin: alle trin har samme grund målt på ganglinjen (B/2 fra ydersiden), med minimumsbredde i den smalle ende
 - Regner antal stigninger, stigning, grund, trappeformel, hældning og fri højde ud
 - Tegner snit (udfoldet langs ganglinjen for svingede trapper) og plan med mål
 - **DXF** til AutoCAD (1 enhed = 1 mm, lag: TRIN, VANGE, DAEK, HUL, MAAL, TEKST, GANGLINJE)
