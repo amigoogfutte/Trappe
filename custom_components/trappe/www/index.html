@@ -329,7 +329,7 @@ function geo(p,r){
   /* PLAN – bygges som venstredrejende, spejles ved højre */
   const ad=(u,v)=>[u[0]+v[0],u[1]+v[1]],mu=(u,k)=>[u[0]*k,u[1]*k],rot=u=>[-u[1],u[0]];
   let Pt=[0,0],d=[1,0],lf=[0,1],no_=1;const wl=[],out=[];
-  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',EB=p.eb==='ja'||(p.eb==null&&p.es==='ja'),ET=p.et==='ja'||(p.et==null&&p.es==='ja'),POSTS=[],M3=[],SEG={in:[],out:[]};let uo=0,ui=0;const sg=(sd,A,dir,len)=>{SEG[sd].push({A,dir,u0:sd==='out'?uo:ui,len});if(sd==='out')uo+=len;else ui+=len};
+  const PS=Math.max(40,+p.ps||90),GH=+p.gh||900,PO=Math.max(0,+p.po||0),FI=p.fi==='ja',FY=p.fy==='ja',EB=p.eb==='ja'||(p.eb==null&&p.es==='ja'),ET=p.et==='ja'||(p.et==null&&p.es==='ja'),POSTS=[],M3=[],TP=[],RS=[],SEG={in:[],out:[]};let uo=0,ui=0;const sg=(sd,A,dir,len)=>{SEG[sd].push({A,dir,u0:sd==='out'?uo:ui,len});if(sd==='out')uo+=len;else ui+=len};
   const TB=Math.max(0,p.tb===''||p.tb==null?100:+p.tb);
   const addPost=(pt,u,v,lvl,navn,sx,base,slots)=>{const end=navn.startsWith('Ende'),c=ad(pt,ad(mu(u,end?PS/2:vt/2),mu(v,vt/2))),h=PS/2;
     const sq=[ad(c,ad(mu(u,-h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,-h))),ad(c,ad(mu(u,h),mu(v,h))),ad(c,ad(mu(u,-h),mu(v,h)))];
@@ -348,17 +348,19 @@ function geo(p,r){
     W.C.forEach((q,ci)=>{const lvl=(q.jc+1)*s,sx=q.jc*g,lo=pcE('in','post',ci+1),up=pcS('in','post',ci+1);
       addPost(q.I,q.d,mu(q.lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.poly,'end')),slot('B','vange, løbet efter',zr(up&&up.poly,'start'))]);
       if(FY){const lo2=pcE('out','corner',ci+1),up2=pcS('out','corner',ci+1);addPost(q.O,mu(q.d,-1),q.lf,lvl,'Hjørnestolpe, yderside',sx,0,[slot('A','vange, del før hjørnet',zr(lo2&&lo2.poly,'end')),slot('B','vange, del efter hjørnet',zr(up2&&up2.poly,'start'))])}});
+    for(const q of W.T){const [V,O]=q.front,L_=Math.hypot(V[0]-O[0],V[1]-O[1]);if(Math.abs(L_-B)>1)continue;const l2=[(V[0]-O[0])/L_,(V[1]-O[1])/L_],d2=[l2[1],-l2[0]];RS.push({i:q.i,A:O,d:d2,lf:l2});if(q.kind==='R')TP.push({i:q.i,A:O,d:d2,lf:l2})}
     M3.push({t:'WG'});Pt=W.R[r.m].O;d=W.end.d;lf=W.end.lf;wl.length=0;wl.push(...W.walk)}
   else for(const e of r.els){
     if(e.t==='R'){const k=e.k;if(k===0)continue;const E=ad(Pt,mu(d,k*g));M3.push({t:'R',P:Pt,d,lf,k,n0:no_});sg('out',Pt,d,k*g);sg('in',ad(Pt,mu(lf,B)),d,k*g);
       Ln(Pt,E);Ln(ad(Pt,mu(lf,B)),ad(E,mu(lf,B)));
       Ln(ad(Pt,mu(lf,vt)),ad(E,mu(lf,vt)),'VANGE');Ln(ad(Pt,mu(lf,B-vt)),ad(E,mu(lf,B-vt)),'VANGE');
       for(let i=0;i<=k;i++){const a=ad(Pt,mu(d,i*g));Ln(a,ad(a,mu(lf,B)))}
+      for(let i=0;i<k;i++){TP.push({i:no_+i,A:ad(Pt,mu(d,i*g)),d,lf});RS.push({i:no_+i,A:ad(Pt,mu(d,i*g)),d,lf})}
       for(let i=0;i<k;i++)Tx(ad(Pt,ad(mu(d,(i+.5)*g),mu(lf,B*.25))),String(no_++));
       Pt=E;wl.push(ad(Pt,mu(lf,B/2)))}
     else if(e.t==='Q'||e.t==='W'){const I=ad(Pt,mu(lf,B)),O=ad(Pt,mu(d,B)),Pn=ad(O,mu(lf,B));
       Ln(Pt,I);Ln(Pt,O);Ln(O,Pn);Ln(I,Pn);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,B/2)));
-      {const n0=no_,nt=e.t==='W'?3:1,lvl=(n0+nt-1)*s,sx=(xs[n0-1]+xs[n0-1+nt])/2;M3.push({t:e.t,P:Pt,d,lf,n0});sg('out',Pt,d,B);sg('out',O,lf,B);
+      {const n0=no_,nt=e.t==='W'?3:1,lvl=(n0+nt-1)*s,sx=(xs[n0-1]+xs[n0-1+nt])/2;M3.push({t:e.t,P:Pt,d,lf,n0});if(e.t==='Q')RS.push({i:n0,A:Pt,d,lf});sg('out',Pt,d,B);sg('out',O,lf,B);
         const lo=pcE('in','post',n0),up=pcS('in','post',n0);
         if(e.t==='W'||FI)addPost(I,d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.poly,'end')),slot('B','vange, løbet efter',zr(up&&up.poly,'start'))]);
         if(FY){const lo2=pcE('out','corner',n0),up2=pcS('out','corner',n0);addPost(O,mu(d,-1),lf,lvl,'Hjørnestolpe, yderside',sx,0,e.t==='W'?[slot('A','vange, del før hjørnet',zr(lo2&&lo2.poly,'end')),slot('B','vange, del efter hjørnet',zr(up2&&up2.poly,'start'))]:[slot('A','reposramme',ramme(lvl)),slot('B','reposramme',ramme(lvl))])}}
@@ -368,7 +370,7 @@ function geo(p,r){
       wl.push(ctr);Pt=Pn;const nd=lf;lf=mu(d,-1);d=nd;wl.push(ad(Pt,mu(lf,B/2)))}
     else if(e.t==='H'){const W=2*B+r.gap,a=ad(Pt,mu(d,B)),b=ad(a,mu(lf,W)),c=ad(Pt,mu(lf,W));
       Ln(Pt,a);Ln(a,b);Ln(b,c);Ln(c,Pt);const ctr=ad(Pt,ad(mu(d,B/2),mu(lf,W/2)));
-      {const n0=no_,lvl=n0*s,sx=(xs[n0-1]+xs[n0])/2;M3.push({t:'H',P:Pt,d,lf,n0,W});sg('out',Pt,d,B);sg('out',a,lf,W);sg('out',b,mu(d,-1),B);sg('in',ad(Pt,mu(lf,B)),lf,r.gap);
+      {const n0=no_,lvl=n0*s,sx=(xs[n0-1]+xs[n0])/2;M3.push({t:'H',P:Pt,d,lf,n0,W});RS.push({i:n0,A:Pt,d,lf});sg('out',Pt,d,B);sg('out',a,lf,W);sg('out',b,mu(d,-1),B);sg('in',ad(Pt,mu(lf,B)),lf,r.gap);
         const lo=pcE('in','post',n0),up=pcS('in','post',n0);
         if(FI){addPost(ad(Pt,mu(lf,B)),d,mu(lf,-1),lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet før',zr(lo&&lo.poly,'end')),slot('B','reposramme',ramme(lvl))]);
           addPost(ad(Pt,mu(lf,B+r.gap)),d,lf,lvl,'Hjørnestolpe, inderside',sx,0,[slot('A','vange, løbet efter',zr(up&&up.poly,'start')),slot('B','reposramme',ramme(lvl))])}
@@ -376,7 +378,7 @@ function geo(p,r){
       wl.push(ad(Pt,ad(mu(d,B/2),mu(lf,B/2))),ad(Pt,ad(mu(d,B/2),mu(lf,W-B/2))));
       Pt=ad(Pt,ad(mu(d,B),mu(lf,W)));d=mu(d,-1);lf=mu(lf,-1);wl.push(ad(Pt,mu(lf,B/2)))}}
   if(ET){const tb=Math.max(0,H-D-TB),go=pcE('out','deck'),gi=pcE('in','deck');if(FY)addPost(Pt,mu(d,-1),lf,H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(go&&go.poly,'end'))]);if(FI)addPost(ad(Pt,mu(lf,B)),mu(d,-1),mu(lf,-1),H,'Endestolpe, top',xT-PS/2,tb,[slot('A','vange',zr(gi&&gi.poly,'end'))])}
-  M3.push({t:'END',P:Pt,d,lf});
+  M3.push({t:'END',P:Pt,d,lf});RS.push({i:r.m+1,A:Pt,d,lf,top:true});
   for(const q of POSTS){const [a,b,c,e2]=q.sq;
     for(const [u,v] of [[a,b],[b,c],[c,e2],[e2,a],[a,c],[b,e2]])L(P,u[0],u[1],v[0],v[1],'STOLPE')}
   {const bx=new Map();for(const q of POSTS){const k=Math.round(q.sx),o=bx.get(k)||{top:0,base:1e9};bx.set(k,{top:Math.max(o.top,q.top),base:Math.min(o.base,q.base)})}
@@ -398,7 +400,7 @@ function geo(p,r){
   dim(P,x0,y0,x0,y1,-300,(r.lige?'Bredde ':'Ydermål ')+f0(y1-y0));
   if(k1>0)dim(P,0,0,k1*g,0,hr?300:-350,'Løb 1: '+k1+' × '+f1(g));
   T(P,x0,y0-950-TH*2.4,'PLAN  ·  '+NAMES[r.ty]+(r.lige?'':' ('+(p.drej==='h'?'højre':'venstre')+')')+'  ·  bredde '+f0(B),TH*1.1,'l',0,'TEKST');
-  return {S,P,TH,SV,SEG,POSTS,M3,PS,GH,mir:!r.lige&&p.drej==='h'};
+  return {S,P,TH,SV,SEG,POSTS,M3,TP,RS,PS,GH,mir:!r.lige&&p.drej==='h'};
 }
 
 /* ---- vanger langs hver sides egen kant, gennem trinforkanterne (buede ved sving) ---- */
@@ -484,20 +486,42 @@ function fullDims(k,pts,TH,off,curve){const o=area(pts)>0?-1:1;
 
 function comps(p,r,g){
   const out=[],B=r.B,vt=+p.vt||0,nf=Math.max(0,+p.nf||0),t=+p.t||0,no=+p.nose||0,e=Math.max(0,vt-nf),vh=+p.vh||0,TH=45;
+  const ad2=(A,u,a,v,b)=>[A[0]+u[0]*a+v[0]*b,A[1]+u[1]*a+v[1]*b];
   const nR=r.ks.reduce((a,b)=>a+b,0),nW=r.els.filter(x=>x.t==='W').length,nQ=r.els.filter(x=>x.t==='Q').length,nH=r.els.filter(x=>x.t==='H').length;
   let pos=1;const add=o=>{const x={pos:pos++,...o};out.push(x);return x};
-  if(nR>0){const Lt=B-2*vt+2*nf,D=r.g+no,k=mkTools(TH),pts=[[0,0],[Lt,0],[Lt,D],[0,D]];k.poly(pts);
-    k.adim([0,0],[Lt,0],-140,f0(Lt));k.adim([0,D],[0,0],-140,f0(D));
-    if(nf>0){k.L(nf,0,nf,D,'HUL',true);k.L(Lt-nf,0,Lt-nf,D,'HUL',true);k.adim([0,D],[nf,D],120,f0(nf),TH*.7);k.adim([Lt-nf,D],[Lt,D],120,f0(nf),TH*.7)}
-    k.L(0,no,Lt,no,'HUL',true);k.adim([Lt,0],[Lt,no],-90,f0(no),TH*.7);
-    k.T(Lt/2,no+TH*.5,'Stigningslinje',TH*.7);k.T(Lt/2,-TH*.2-140-TH*1.9,'FORKANT',TH*.8);
-    add({navn:'Trin',maal:f0(Lt)+' × '+f0(D)+' × '+f0(t),stk:nR,note:'Indfræses '+f0(nf)+' mm i hver vange. Udhæng '+f0(no)+' mm.'+(p.st==='ja'?' Stødtrin står bag forkant (på stigningslinjen).':''),ents:k.a})}
+  /* hak til stolper: overlap mellem del og stolpe (i plan) */
+  const PSQ=g.POSTS.map(q=>q.sq),dot=(u,v)=>u[0]*v[0]+u[1]*v[1],sub=(u,v)=>[u[0]-v[0],u[1]-v[1]];
+  const cutBy=(poly,sqs)=>{const res=[];for(const sq of sqs){const o=Math.sign(area(sq))||1;let pp=poly;for(let k=0;k<4&&pp.length;k++){const a=sq[k],b=sq[(k+1)%4];pp=clipHP(pp,q=>o*((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])))}if(pp.length>2&&Math.abs(area(pp))>100)res.push(pp)}return res};
+  const drawNotch=(k,np,lab)=>{k.poly(np,'NOT');const xs=np.map(q=>q[0]),ys=np.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    k.L(x0,y0,x1,y1,'HUL');k.L(x0,y1,x1,y0,'HUL');k.adim([x0,y1],[x1,y1],90,f0(x1-x0),TH*.7);k.adim([x1,y1],[x1,y0],90,f0(y1-y0),TH*.7);k.T((x0+x1)/2,y1+170,lab||'Hak til stolpe',TH*.6)};
+  const nsig=ns=>ns.map(np=>np.map(q=>Math.round(q[0])+','+Math.round(q[1])).join(' ')).join('|');
+  if(nR>0){const Lt=B-2*vt+2*nf,D=r.g+no;
+    const trin=(ns)=>{const k=mkTools(TH),pts=[[0,0],[Lt,0],[Lt,D],[0,D]];k.poly(pts);
+      k.adim([0,0],[Lt,0],-140,f0(Lt));k.adim([0,D],[0,0],-140,f0(D));
+      if(nf>0){k.L(nf,0,nf,D,'HUL',true);k.L(Lt-nf,0,Lt-nf,D,'HUL',true);k.adim([0,D],[nf,D],120,f0(nf),TH*.7);k.adim([Lt-nf,D],[Lt,D],120,f0(nf),TH*.7)}
+      k.L(0,no,Lt,no,'HUL',true);k.adim([Lt,0],[Lt,no],-90,f0(no),TH*.7);
+      k.T(Lt/2,no+TH*.5,'Stigningslinje',TH*.7);k.T(Lt/2,-TH*.2-140-TH*1.9,'FORKANT',TH*.8);for(const np of ns)drawNotch(k,np);return k.a};
+    const grpN=new Map();let std=0;
+    for(const q of g.TP){const A=q.A,poly=[ad2(A,q.lf,e,q.d,-no),ad2(A,q.lf,B-e,q.d,-no),ad2(A,q.lf,B-e,q.d,r.g),ad2(A,q.lf,e,q.d,r.g)];
+      const ns=cutBy(poly,PSQ).map(np=>np.map(z=>[dot(sub(z,A),q.lf)-e,dot(sub(z,A),q.d)+no]));
+      if(!ns.length){std++;continue}const sg=nsig(ns);if(!grpN.has(sg))grpN.set(sg,{ns,nr:[]});grpN.get(sg).nr.push(q.i)}
+    const note='Indfræses '+f0(nf)+' mm i hver vange. Udhæng '+f0(no)+' mm.'+(p.st==='ja'?' Stødtrin står bag forkant (på stigningslinjen).':'');
+    if(std>0)add({navn:'Trin',maal:f0(Lt)+' × '+f0(D)+' × '+f0(t),stk:std,note,ents:trin([])});
+    for(const {ns,nr} of grpN.values())add({navn:'Trin nr. '+nr.join(', ')+' – med hak til stolpe',maal:f0(Lt)+' × '+f0(D)+' × '+f0(t),stk:nr.length,note:'Hak til stolpe som vist (skraveret). '+note,ents:trin(ns)})}
   if(p.st==='ja'){const RT=Math.max(1,+p.rt||0),hs=r.s-t,Lt=B-2*vt+2*nf;
     const riser=(len,navn,stk,note,ends)=>{const k=mkTools(TH),pts=[[0,0],[len,0],[len,hs],[0,hs]];k.poly(pts);
       k.adim([0,0],[len,0],-140,f0(len));k.adim([0,hs],[0,0],-140,f0(hs));
       if(nf>0){for(const x of ends==='begge'?[nf,len-nf]:[len-nf])k.L(x,0,x,hs,'HUL',true);k.adim([len-nf,hs],[len,hs],120,f0(nf),TH*.7)}
       k.T(len/2,hs/2-TH*.3,'Stødtrin, '+f0(RT)+' mm',TH*.75);add({navn,maal:f0(len)+' × '+f0(hs)+' × '+f0(RT),stk,note,ents:k.a})};
-    const nN=nR+nQ+nH+1+(r.wg?r.wg.T.filter(q=>q.kind==='W'&&Math.abs(Math.hypot(q.front[1][0]-q.front[0][0],q.front[1][1]-q.front[0][1])-B)<1).length:0);riser(Lt,'Stødtrin',nN,'Højde = stigning − trintykkelse ('+f1(r.s)+' − '+f0(t)+'). Indfræses '+f0(nf)+' mm i hver vange. Inkl. øverste stødtrin under overgulv.','begge');
+    const rnote='Højde = stigning − trintykkelse ('+f1(r.s)+' − '+f0(t)+'). Indfræses '+f0(nf)+' mm i hver vange.';const grpR=new Map();let stdR=0;
+    for(const q of g.RS){const A=q.top?ad2(q.A,q.d,-RT,q.lf,0):q.A,poly=[ad2(A,q.lf,e,q.d,0),ad2(A,q.lf,B-e,q.d,0),ad2(A,q.lf,B-e,q.d,RT),ad2(A,q.lf,e,q.d,RT)];
+      const ns=cutBy(poly,PSQ).map(np=>{const xs=np.map(z=>dot(sub(z,A),q.lf)-e);return [Math.max(0,Math.min(...xs)),Math.min(Lt,Math.max(...xs))]});
+      if(!ns.length){stdR++;continue}const sg=ns.map(z=>Math.round(z[0])+'-'+Math.round(z[1])).join('|');if(!grpR.has(sg))grpR.set(sg,{ns,nr:[]});grpR.get(sg).nr.push(q.top?'øverst':q.i)}
+    if(stdR>0)riser(Lt,'Stødtrin',stdR,rnote+' Inkl. øverste stødtrin under overgulv, hvis det ikke står ved en stolpe.','begge');
+    for(const {ns,nr} of grpR.values()){const k=mkTools(TH),pts=[[0,0],[Lt,0],[Lt,hs],[0,hs]];k.poly(pts);k.adim([0,0],[Lt,0],-140,f0(Lt));k.adim([0,hs],[0,0],-140,f0(hs));
+      for(const [x0,x1] of ns)drawNotch(k,[[x0,0],[x1,0],[x1,hs],[x0,hs]],'Afkortes for stolpe');k.T(Lt/2,hs/2-TH*.3,'Stødtrin, '+f0(RT)+' mm',TH*.75);
+      const cut=ns.reduce((a,z)=>a+(z[1]-z[0]),0);
+      add({navn:'Stødtrin nr. '+nr.join(', ')+' – afkortet for stolpe',maal:f0(Lt-cut)+' × '+f0(hs)+' × '+f0(RT),stk:nr.length,note:rnote+' Afkortes '+f0(cut)+' mm hvor stolpen står (skraveret); færdig længde '+f0(Lt-cut)+' mm.',ents:k.a})}
     if(nW>0){const Be=B-e,c30=Math.cos(Math.PI/6);
       riser(Be+nf,'Stødtrin, sving (forrest)',nW,'Under svingtrin A. Inderende tilpasses hjørnestolpe, yderende indfræses i vange.','en');
       riser(Be/c30+nf,'Stødtrin, sving (skrå)',2*nW,'Under svingtrin B og den spejlvendte A. Yderende afskæres 60° mod vangen og indfræses; inderende tilpasses hjørnestolpe.','en')}}
@@ -518,15 +542,18 @@ function comps(p,r,g){
       pl=clipHP(pl,z=>z[1]-e);pl=clipHP(pl,z=>B-e-z[0]);const mxX=Math.max(...pl.map(z=>z[0])),mnY=Math.min(...pl.map(z=>z[1]));
       if(mxX<=1)pl=clipHP(pl,z=>B-e-z[1]);else if(mnY>=B-1)pl=clipHP(pl,z=>z[0]-e);
       const th=Math.atan2(O[1]-V[1],O[0]-V[0]),cs=Math.cos(-th),sn=Math.sin(-th);let pts=simplify(pl.map(z=>[z[0]*cs-z[1]*sn,z[0]*sn+z[1]*cs]));
-      if(pts.reduce((a,b)=>a+b[1],0)/pts.length<Math.min(...pts.map(z=>z[1]))+1)pts=pts.map(z=>[-z[0],-z[1]]);
-      const sg=sigOf(pts),sgM=sigOf(pts.map(z=>[-z[0],z[1]]));
+      const nsL=cutBy(pl,PSQ.map(sq=>sq.map(toL)));let flp=false;
+      if(pts.reduce((a,b)=>a+b[1],0)/pts.length<Math.min(...pts.map(z=>z[1]))+1){pts=pts.map(z=>[-z[0],-z[1]]);flp=true}
+      const mx_=Math.min(...pts.map(z=>z[0])),my_=Math.min(...pts.map(z=>z[1]));
+      const nsP=nsL.map(np=>np.map(z=>{let w=[z[0]*cs-z[1]*sn,z[0]*sn+z[1]*cs];if(flp)w=[-w[0],-w[1]];return [w[0]-mx_,w[1]-my_]}));
+      const sg=sigOf(pts)+nsig(nsP),sgM=sigOf(pts.map(z=>[-z[0],z[1]]))+'M'+nsig(nsP);
       const hit=seenW.get(sg)||seenW.get(sgM);if(hit){hit.stk++;hit.nr.push(q.i);if(!seenW.get(sg))hit.mir=true;continue}
-      const k=mkTools(TH);const P2=norm(pts);k.poly(P2);fullDims(k,P2,TH,110);
+      const k=mkTools(TH);const P2=norm(pts);k.poly(P2);fullDims(k,P2,TH,110);for(const np of nsP)drawNotch(k,np);
       const fr=[P2[0],P2[1]];
       const o={navn:'Svingtrin',stk:1,nr:[q.i],mir:false,ents:k.a,maal:'',wide:false};
       const bw=Math.max(...P2.map(z=>z[0])),bh=Math.max(...P2.map(z=>z[1]));o.maal=f0(bw)+' × '+f0(bh)+' × '+f0(t);
       seenW.set(sg,add(o))}
-    for(const o of seenW.values()){o.navn='Svingtrin nr. '+o.nr.join(', ');o.note='Forskudt svingtrin – grund '+f1(r.g)+' mm målt på ganglinjen (som de lige trin). Udhæng '+f0(no)+' mm på forkanten er med. Indfræses '+f0(nf)+' mm i vangerne.'+(o.mir?' Laves også spejlvendt.':'')+(o.stk>1?'':'')}
+    for(const o of seenW.values()){o.navn='Svingtrin nr. '+o.nr.join(', ');o.note=(o.ents.some(e=>e.l==='NOT')?'Hak til hjørnestolpe som vist (skraveret). ':'')+'Forskudt svingtrin – grund '+f1(r.g)+' mm målt på ganglinjen (som de lige trin). Udhæng '+f0(no)+' mm på forkanten er med. Indfræses '+f0(nf)+' mm i vangerne.'+(o.mir?' Laves også spejlvendt.':'')+(o.stk>1?'':'')}
     if(p.st==='ja')for(const q of W.T){if(q.kind!=='W')continue;const C_=W.C[q.c],P0=C_.P,dd=C_.d,ll=C_.lf,toL=v=>[(v[0]-P0[0])*dd[0]+(v[1]-P0[1])*dd[1],(v[0]-P0[0])*ll[0]+(v[1]-P0[1])*ll[1]];
       const V=toL(q.front[0]),O=toL(q.front[1]),full=Math.hypot(O[0]-V[0],O[1]-V[1]);if(Math.abs(full-B)<1)continue;
       const ang=Math.round(Math.abs(Math.atan2(O[1]-V[1],O[0]-V[0])*180/Math.PI)*10)/10,cut=Math.round((ang>90?ang-90:90-ang)*10)/10,len=Math.round(full-e/Math.max(.2,Math.cos(cut*Math.PI/180))+nf);
@@ -534,10 +561,12 @@ function comps(p,r,g){
       const hs=r.s-t,k=mkTools(TH),pts=[[0,0],[len,0],[len,hs],[0,hs]];k.poly(pts);k.adim([0,0],[len,0],-140,f0(len));k.adim([0,hs],[0,0],-140,f0(hs));k.T(len/2,hs/2-TH*.3,'Stødtrin, sving',TH*.75);
       seenR.set(key,add({navn:'Stødtrin, sving',maal:f0(len)+' × '+f0(hs)+' × '+f0(RT),stk:1,nr:[q.i],ents:k.a,note:'Yderende afskæres '+f1(90-cut)+'° mod vangen og indfræses '+f0(nf)+' mm; inderende tilpasses hjørnestolpe/indervange.'}))}
     for(const o of seenR.values())o.navn='Stødtrin, sving (trin '+o.nr.join(', ')+')'}
-  if(nQ>0){const k=mkTools(TH),pts=[[0,0],[B,0],[B,B],[0,B]];k.poly(pts);k.adim([0,0],[B,0],-140,f0(B));k.adim([0,B],[0,0],-140,f0(B));k.T(B/2,B/2,'Kvartrepos',TH*.8);
-    add({navn:'Reposplade, kvartrepos',maal:f0(B)+' × '+f0(B)+' × '+f0(t),stk:nQ,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.',ents:k.a})}
-  if(nH>0){const W=2*B+r.gap,k=mkTools(TH),pts=[[0,0],[W,0],[W,B],[0,B]];k.poly(pts);k.adim([0,0],[W,0],-140,f0(W));k.adim([0,B],[0,0],-140,f0(B));k.T(W/2,B/2,'Halvrepos',TH*.8);
-    add({navn:'Reposplade, halvrepos',maal:f0(W)+' × '+f0(B)+' × '+f0(t),stk:nH,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.',ents:k.a})}
+  {const grpP=new Map();
+    for(const m_ of g.M3){if(m_.t!=='Q'&&m_.t!=='H')continue;const W_=m_.t==='Q'?B:2*B+r.gap,P0=m_.P,poly=[P0,ad2(P0,m_.d,B,m_.lf,0),ad2(P0,m_.d,B,m_.lf,W_),ad2(P0,m_.d,0,m_.lf,W_)];
+      const ns=cutBy(poly,PSQ).map(np=>np.map(z=>[dot(sub(z,P0),m_.lf),dot(sub(z,P0),m_.d)]));const sg=m_.t+nsig(ns);if(!grpP.has(sg))grpP.set(sg,{t:m_.t,W:W_,ns,stk:0});grpP.get(sg).stk++}
+    for(const {t:tt,W:W_,ns,stk} of grpP.values()){const k=mkTools(TH),pts=[[0,0],[W_,0],[W_,B],[0,B]];k.poly(pts);k.adim([0,0],[W_,0],-140,f0(W_));k.adim([0,B],[0,0],-140,f0(B));
+      k.T(W_/2,B/2,tt==='Q'?'Kvartrepos':'Halvrepos',TH*.8);for(const np of ns)drawNotch(k,np);k.T(W_/2,-TH*.2-140-TH*1.9,'FORKANT (løbet før)',TH*.7);
+      add({navn:'Reposplade, '+(tt==='Q'?'kvartrepos':'halvrepos')+(ns.length?' – med hak til stolper':''),maal:f0(W_)+' × '+f0(B)+' × '+f0(t),stk,note:'Lægges på reposramme. Forkant med udhæng '+f0(no)+' mm.'+(ns.length?' Hak til stolper som vist (skraveret).':''),ents:k.a})}}
   /* vanger – én tegning pr. vange (venstre og højre hver for sig), med noter til trin og stødtrin */
   const seen=new Map(),LR=sd=>(r.lige||p.drej!=='h')?(sd==='in'?'venstre':'højre'):(sd==='in'?'højre':'venstre');
   const sideN=sd=>LR(sd)+(r.lige?'':sd==='in'?' (inderside)':' (yderside)'),RT=Math.max(1,+p.rt||0),STJ=p.st==='ja';
